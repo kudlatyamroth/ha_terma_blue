@@ -70,11 +70,30 @@ Rules **verified (app)** (`APP_ANALYSIS.md`); first read from the owner's heater
 
 ## Writes
 
-| Action | Char | Payload | Status |
-| :--- | :--- | :--- | :--- |
-| Set element target | b2 | `00 00 tgt_hi tgt_lo` (BE, gist; MOA code wrote LE) | unverified |
-| Set room target | b1 | `00 00 tgt_hi tgt_lo` (BE, gist; MOA code wrote LE) | unverified |
-| Set mode | b3 | **1 byte** `0`/`5`/`6`/`7`/`8` (gist: write target, wait 1 s, write mode). MOA `21 00 00 00` / `20 00 00 00` **rejected** (mode is 1 byte, values 0/5/7 seen) | unverified |
+Encoders in `protocol.py`, sequences in `api.py` (SPEC-007). All rules **verified (app)**
+(`APP_ANALYSIS.md`); each becomes **verified** after its owner check on the device (W1–W7).
+Writes use write-with-response; after a sequence HA waits 1 s (the app does this after a mode
+write), reads back b1–b3 plus every written characteristic and compares.
+
+| Action | Char | Payload | Read-back check | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| Mode | b3 | 1 byte, mode number (`0`, `5`–`8` directly; `1`–`4` only in the timer sequence) | `& 0x7F` = mode | verified (app) |
+| Room setpoint | b1 | whole °C × 10, `uint32 BE`: 24 → `00 00 00 f0`; 15–30 | bytes 2–3 = written | verified (app) |
+| Element setpoint | b2 | same, 30–60: 45 → `00 00 01 c2` | bytes 2–3 = written | verified (app) |
+| Timer | b6 | `00 mm`, 1–240 min (a read has the minutes in byte 0) | byte 0 = minutes ±1 | verified (app) |
+| Heating counter reset | b4 | `00 00 00 00` | bytes 0–3 = 0 | verified (app) |
+| Clock | b5 | `[weekday 1–7, hour, minute]`, written when off by more than ±1 min | within ±1 min | verified (app) |
+
+| Sequence | Writes in order (app class) |
+| :--- | :--- |
+| Mode only | b3 (`SetMode`) |
+| Mode + setpoint | b3 → b1 or b2 of the mode's target (`WriteBasicParams`) |
+| Timer | b1/b2 setpoint → b3 mode `1`–`4` → b6 (`SetTimer`) |
+| Counter reset | b4 (`ResetPower`) |
+| Clock sync | read b5 → write b5 if it differs (`ReadBasicParams.syncDate`) |
+
+Our rules on top of the app: no writes in error modes `16`–`19` except off; a setpoint only for the
+active target; until W3b, no setpoint write in schedule modes.
 
 ## External Sources & Competing Hypotheses
 
@@ -113,3 +132,4 @@ and whether modes are `0/5/6/7/8` (gist, KTX4) or `0x20/0x21` (MOA code).
 - 2026-12-10: Weekly schedule section added from the app source (SPEC-005 A1): data-transfer service, frames, CRC, slot byte, b7.
 - 2026-12-10: Capture 012 → first schedule read: read frames use header `0xDD` (not `0x55`), CRC valid in 34/34; program Mon–Fri 07–22, Sat–Sun 07–23 room 24 °C; early start 0.
 - 2026-12-10: Capture 013 → second schedule read (button), identical frames, no layout warning → read frame `DD n 22 … crc` verified.
+- 2026-12-13: SPEC-007 step 1 → Writes table rewritten from the app source (encoders + sequences, `verified (app)`); MOA LE payloads and the gist notes dropped.

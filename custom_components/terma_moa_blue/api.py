@@ -1,7 +1,8 @@
 """BLE transport for the Terma KTX 4 Blue: short connections with manual retry.
 
-Decoding lives in protocol.py (docs/protocol/KTX4_BLE.md). Writes are blocked until the KTX 4
-write protocol is verified (SPEC-003).
+Decoding and encoding live in protocol.py (docs/protocol/KTX4_BLE.md). Write sequences follow the
+BlueLine app (SPEC-007); every write is read back, compared and logged in hex. The entity-facing
+methods at the bottom stay blocked until SPEC-007 step 2 wires the entities to the new writes.
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from datetime import datetime
 
 from bleak import BleakClient
@@ -31,12 +33,19 @@ from .const import (
     DEFAULT_RATED_POWER,
 )
 from .protocol import (
+    COUNTER_RESET,
     ELEMENT_MODES,
+    ERROR_MODES,
+    MANUAL_MODES,
+    MODE_MASK,
     ROOM_MODES,
+    SCHEDULE_MODES,
+    SETTABLE_MODES,
     TIMER_MODES,
     DeviceClock,
     KtxDeviceClass,
     KtxMode,
+    clock_in_sync,
     decode_clock,
     decode_device_class,
     decode_heating_seconds,
@@ -44,6 +53,11 @@ from .protocol import (
     decode_mode_flag,
     decode_temperature_pair,
     decode_timer,
+    encode_clock,
+    encode_mode,
+    encode_temperature,
+    encode_timer,
+    timer_mode,
 )
 from .schedule import (
     PACKET_COUNT,
@@ -73,6 +87,10 @@ WRITES_DISABLED = (
     "Use the BlueLine app to change settings."
 )
 
+# The app waits 1 s after a mode write before reading back (SetMode); we wait after every sequence.
+WRITE_SETTLE_DELAY = 1.0
+TIMER_TOLERANCE_MINUTES = 1  # the countdown may tick between write and read-back
+
 # Characteristic keys used for raw diagnostics.
 RAW_ROOM = "room"
 RAW_ELEMENT = "element"
@@ -89,6 +107,49 @@ EXTRA_CHARS = {
     RAW_TIMER: CHAR_TIMER,
     RAW_DIAGNOSTIC: CHAR_DIAGNOSTIC,
 }
+
+
+class WriteNotConfirmedError(HomeAssistantError):
+    """The heater answered a write with a different value."""
+
+
+@dataclass(frozen=True)
+class Write:
+    """One characteristic write and how its read-back must look."""
+
+    name: str
+    char: str
+    payload: bytes
+    confirmed: Callable[[bytes], bool]
+
+
+def _mode_write(mode: KtxMode) -> Write:
+    return Write(
+        f"mode {mode.name}",
+        CHAR_MODE,
+        encode_mode(mode),
+        lambda back: bool(back) and back[0] & MODE_MASK == mode,
+    )
+
+
+def _temperature_write(celsius: int, element: bool) -> Write:
+    payload = encode_temperature(celsius, element)
+    # Only the target bytes 2-3; bytes 0-1 of a read are the current temperature.
+    return Write(
+        f"{'element' if element else 'room'} setpoint {celsius} °C",
+        CHAR_ELEMENT_TEMP if element else CHAR_ROOM_TEMP,
+        payload,
+        lambda back: back[2:4] == payload[2:4],
+    )
+
+
+def _timer_write(minutes: int) -> Write:
+    return Write(
+        f"timer {minutes} min",
+        CHAR_TIMER,
+        encode_timer(minutes),
+        lambda back: bool(back) and abs(back[0] - minutes) <= TIMER_TOLERANCE_MINUTES,
+    )
 
 
 class TermaMoaBlueDevice:
@@ -376,6 +437,135 @@ class TermaMoaBlueDevice:
         except ValueError as err:
             _LOGGER.warning("%s not decoded: %s", key, err)
             return None
+
+    # --- Writes (SPEC-007): app sequences, each read back and compared ------------------------
+
+    def _check_writable(self, mode: KtxMode | None = None) -> None:
+        """No writes while the heater reports an error, except turning it off."""
+        if self._mode in ERROR_MODES and mode is not KtxMode.OFF:
+            raise HomeAssistantError(
+                f"Heater reports {self._mode.name}; only turning it off is allowed"
+            )
+
+    async def _write_verified(self, client: BleakClient, writes: list[Write]) -> dict[str, bytes]:
+        """Write in order, wait, read back b1-b3 and every written char, compare.
+
+        The read-back of b1-b3 also refreshes the state, like the app after a write. Returns the
+        read-back payloads per characteristic.
+        """
+        for write in writes:
+            _LOGGER.debug("Write %s: %s ← %s", write.name, write.char, write.payload.hex(" "))
+            await client.write_gatt_char(write.char, write.payload, response=True)
+        await asyncio.sleep(WRITE_SETTLE_DELAY)
+
+        chars = [CHAR_ROOM_TEMP, CHAR_ELEMENT_TEMP, CHAR_MODE]
+        chars += [w.char for w in writes if w.char not in chars]
+        back = {char: bytes(await client.read_gatt_char(char)) for char in chars}
+        self._decode(back[CHAR_ROOM_TEMP], back[CHAR_ELEMENT_TEMP], back[CHAR_MODE])
+
+        failed = []
+        for write in writes:
+            read = back[write.char]
+            _LOGGER.debug("Read back %s: %s", write.name, read.hex(" "))
+            if not write.confirmed(read):
+                failed.append(f"{write.name}: wrote {write.payload.hex(' ')}, read {read.hex(' ')}")
+        if failed:
+            raise WriteNotConfirmedError(f"Heater did not confirm {'; '.join(failed)}")
+        return back
+
+    async def _run_writes(self, writes: list[Write]) -> None:
+        """Run one write sequence in its own connection; BLE failures become HA errors."""
+
+        async def operation(client: BleakClient) -> None:
+            await self._write_verified(client, writes)
+
+        try:
+            await self._execute_with_connection(operation)
+        except BLE_ERRORS as err:
+            raise HomeAssistantError(f"Write to the heater failed: {err}") from err
+
+    async def set_mode(self, mode: KtxMode) -> None:
+        """Mode only: off, manual or schedule; the heater keeps its stored setpoint (app: SetMode)."""
+        if mode not in SETTABLE_MODES:
+            raise ValueError(f"mode {mode.name} cannot be set directly")
+        self._check_writable(mode)
+        await self._run_writes([_mode_write(mode)])
+
+    async def set_mode_with_temperature(self, mode: KtxMode, celsius: int) -> None:
+        """Mode, then the setpoint of the mode's target (app: WriteBasicParams)."""
+        if mode not in MANUAL_MODES | SCHEDULE_MODES:
+            raise ValueError(f"mode {mode.name} has no setpoint")
+        self._check_writable(mode)
+        element = mode in ELEMENT_MODES
+        await self._run_writes([_mode_write(mode), _temperature_write(celsius, element)])
+
+    async def set_temperature(
+        self, celsius: int, element: bool, *, allow_schedule: bool = False
+    ) -> None:
+        """Setpoint of the active target only (Q1); schedule modes need `allow_schedule` (W3b)."""
+        self._check_writable()
+        active = ELEMENT_MODES if element else ROOM_MODES
+        if self._mode not in active:
+            kind = "Element" if element else "Room"
+            raise HomeAssistantError(f"{kind} temperature can only be set in a {kind.lower()} mode")
+        if self._mode in SCHEDULE_MODES and not allow_schedule:
+            raise HomeAssistantError("Switch to a manual mode to change the temperature")
+        await self._run_writes([_temperature_write(celsius, element)])
+
+    async def start_timer(
+        self, minutes: int, celsius: int, element: bool, *, turn_off: bool
+    ) -> None:
+        """Setpoint, timer mode 1-4, then minutes (app: SetTimer)."""
+        self._check_writable()
+        await self._run_writes(
+            [
+                _temperature_write(celsius, element),
+                _mode_write(timer_mode(element, turn_off)),
+                _timer_write(minutes),
+            ]
+        )
+
+    async def reset_counter(self) -> None:
+        """Zero the heating-time counter, bytes 0-3 of b4 (app: ResetPower)."""
+        self._check_writable()
+        await self._run_writes(
+            [
+                Write(
+                    "heating counter reset",
+                    CHAR_HEATING_COUNTER,
+                    COUNTER_RESET,
+                    lambda back: back[0:4] == COUNTER_RESET,
+                )
+            ]
+        )
+
+    async def _sync_clock(self, client: BleakClient, now: datetime) -> bool:
+        """Write `now` to b5 when the heater clock is off by more than 1 min (app: syncDate).
+
+        Called inside a poll connection after b5 was read; returns True when it wrote.
+        """
+        if self._clock is not None and clock_in_sync(self._clock, now):
+            return False
+        payload = encode_clock(now)
+        _LOGGER.info(
+            "Heater clock %s differs from %s, writing %s",
+            self._clock,
+            now.strftime("%a %H:%M"),
+            payload.hex(" "),
+        )
+        back = await self._write_verified(
+            client,
+            [Write("clock", CHAR_CLOCK, payload, lambda b: self._clock_confirmed(b, now))],
+        )
+        self._clock = decode_clock(back[CHAR_CLOCK])
+        return True
+
+    @staticmethod
+    def _clock_confirmed(back: bytes, now: datetime) -> bool:
+        try:
+            return clock_in_sync(decode_clock(back), now)
+        except ValueError:
+            return False
 
     # --- Writes: blocked until the KTX 4 write protocol is verified -------------------------
 

@@ -8,6 +8,7 @@ tests/fixtures/captures/ or, for `verified (app)` rules, an example from the Blu
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import IntEnum, StrEnum
 
 MODE_MASK = 0x7F  # the app ignores bit 7 of the mode byte; its meaning is unknown
@@ -64,6 +65,17 @@ ERROR_MODES = frozenset(
         KtxMode.ERROR_OPEN_CO,
     }
 )
+MANUAL_MODES = frozenset({KtxMode.MANUAL_ROOM, KtxMode.MANUAL_ELEMENT})
+SCHEDULE_MODES = frozenset({KtxMode.SCHEDULE_ROOM, KtxMode.SCHEDULE_ELEMENT})
+# Modes HA may write with "mode only"; timer modes go through the timer sequence.
+SETTABLE_MODES = frozenset({KtxMode.OFF}) | MANUAL_MODES | SCHEDULE_MODES
+
+# Setpoint limits of the app, whole degrees (docs/protocol/APP_ANALYSIS.md).
+ROOM_SETPOINT_RANGE = range(15, 31)
+ELEMENT_SETPOINT_RANGE = range(30, 61)
+TIMER_MINUTES_RANGE = range(1, 241)
+
+COUNTER_RESET = bytes(4)  # b4 ← 00 00 00 00 (app: ResetPower)
 
 
 class KtxDeviceClass(StrEnum):
@@ -150,3 +162,61 @@ def decode_heating_seconds(data: bytes) -> int:
     if len(data) < 4:
         raise ValueError(f"heating counter payload too short: {data.hex(' ')!r}")
     return int.from_bytes(data[0:4], "big")
+
+
+# --- Encoders for writes (SPEC-007, all `verified (app)`) ---------------------------------------
+
+
+def encode_mode(mode: KtxMode) -> bytes:
+    """Encode b3: one byte, the mode number (app: encodeOperatingMode)."""
+    return bytes([mode])
+
+
+def encode_temperature(celsius: int, element: bool) -> bytes:
+    """Encode a b1 (room) or b2 (element) setpoint: whole °C × 10 as uint32 BE (30 → 00 00 01 2c).
+
+    The app writes whole degrees only, within room 15-30 °C / element 30-60 °C.
+    """
+    allowed = ELEMENT_SETPOINT_RANGE if element else ROOM_SETPOINT_RANGE
+    if isinstance(celsius, bool) or not isinstance(celsius, int) or celsius not in allowed:
+        kind = "element" if element else "room"
+        raise ValueError(
+            f"{kind} setpoint must be a whole number {allowed.start}-{allowed.stop - 1} °C: "
+            f"{celsius!r}"
+        )
+    return (celsius * 10).to_bytes(4, "big")
+
+
+def encode_timer(minutes: int) -> bytes:
+    """Encode b6: `00 mm` (app: encodeTimerTime), 1-240 minutes. A read has the minutes in byte 0."""
+    if (
+        isinstance(minutes, bool)
+        or not isinstance(minutes, int)
+        or minutes not in TIMER_MINUTES_RANGE
+    ):
+        raise ValueError(f"timer must be 1-240 minutes: {minutes!r}")
+    return bytes([0, minutes])
+
+
+def encode_clock(when: datetime) -> bytes:
+    """Encode b5: [weekday 1=Mon..7=Sun, hour, minute] from local wall-clock time."""
+    return bytes([when.isoweekday(), when.hour, when.minute])
+
+
+def timer_mode(element: bool, turn_off: bool) -> KtxMode:
+    """Timer mode for a target: `1`/`2` turn off at the end, `3`/`4` return to the previous mode."""
+    if turn_off:
+        return KtxMode.TIMER_ELEMENT if element else KtxMode.TIMER_ROOM
+    return KtxMode.TIMER_RETURN_ELEMENT if element else KtxMode.TIMER_RETURN_ROOM
+
+
+MINUTES_PER_WEEK = 7 * 24 * 60
+CLOCK_TOLERANCE_MINUTES = 1  # a poll can straddle a minute
+
+
+def clock_in_sync(clock: DeviceClock, now: datetime) -> bool:
+    """True when the heater clock is within ±1 min of `now` (wraps around the week)."""
+    device = ((clock.weekday - 1) * 24 + clock.hour) * 60 + clock.minute
+    local = ((now.isoweekday() - 1) * 24 + now.hour) * 60 + now.minute
+    diff = abs(device - local) % MINUTES_PER_WEEK
+    return min(diff, MINUTES_PER_WEEK - diff) <= CLOCK_TOLERANCE_MINUTES

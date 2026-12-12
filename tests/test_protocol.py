@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
 
 from custom_components.terma_moa_blue.protocol import (
+    COUNTER_RESET,
     ELEMENT_MODES,
     ERROR_MODES,
     ROOM_MODES,
@@ -16,6 +18,7 @@ from custom_components.terma_moa_blue.protocol import (
     KtxDeviceClass,
     KtxMode,
     TemperaturePair,
+    clock_in_sync,
     decode_clock,
     decode_device_class,
     decode_heating_seconds,
@@ -23,6 +26,11 @@ from custom_components.terma_moa_blue.protocol import (
     decode_mode_flag,
     decode_temperature_pair,
     decode_timer,
+    encode_clock,
+    encode_mode,
+    encode_temperature,
+    encode_timer,
+    timer_mode,
 )
 
 FIXTURES = sorted((Path(__file__).parent / "fixtures" / "captures").glob("*.json"))
@@ -171,3 +179,84 @@ def test_heating_seconds(hex_: str, seconds: int) -> None:
 def test_heating_seconds_too_short() -> None:
     with pytest.raises(ValueError, match="too short"):
         decode_heating_seconds(bytes.fromhex("0000c9"))
+
+
+# --- Encoders for writes (SPEC-007), examples from the app source (APP_ANALYSIS.md) ---
+
+
+@pytest.mark.parametrize(
+    ("celsius", "element", "hex_"),
+    [
+        (30, False, "0000012c"),
+        (15, False, "00000096"),
+        (50, True, "000001f4"),
+        (60, True, "00000258"),
+    ],
+)
+def test_encode_temperature(celsius: int, element: bool, hex_: str) -> None:
+    assert encode_temperature(celsius, element).hex() == hex_
+    assert decode_temperature_pair(bytes(2) + bytes.fromhex(hex_)[2:]).target == celsius
+
+
+@pytest.mark.parametrize(
+    ("celsius", "element"),
+    [(14, False), (31, False), (29, True), (61, True), (22.5, False), (True, False)],
+)
+def test_encode_temperature_rejects(celsius, element: bool) -> None:
+    with pytest.raises(ValueError, match="setpoint"):
+        encode_temperature(celsius, element)
+
+
+def test_encode_mode() -> None:
+    assert encode_mode(KtxMode.OFF) == b"\x00"
+    assert encode_mode(KtxMode.SCHEDULE_ELEMENT) == b"\x08"
+
+
+@pytest.mark.parametrize(("minutes", "hex_"), [(1, "0001"), (30, "001e"), (240, "00f0")])
+def test_encode_timer(minutes: int, hex_: str) -> None:
+    assert encode_timer(minutes).hex() == hex_
+
+
+@pytest.mark.parametrize("minutes", [0, 241, 1.5])
+def test_encode_timer_rejects(minutes) -> None:
+    with pytest.raises(ValueError, match="timer"):
+        encode_timer(minutes)
+
+
+def test_encode_clock_round_trip() -> None:
+    when = datetime(2026, 12, 13, 22, 48)  # Sunday
+    assert encode_clock(when) == bytes([7, 22, 48])
+    assert decode_clock(encode_clock(when)) == DeviceClock(weekday=7, hour=22, minute=48)
+
+
+@pytest.mark.parametrize(
+    ("element", "turn_off", "mode"),
+    [
+        (False, True, KtxMode.TIMER_ROOM),
+        (True, True, KtxMode.TIMER_ELEMENT),
+        (False, False, KtxMode.TIMER_RETURN_ROOM),
+        (True, False, KtxMode.TIMER_RETURN_ELEMENT),
+    ],
+)
+def test_timer_mode(element: bool, turn_off: bool, mode: KtxMode) -> None:
+    assert timer_mode(element, turn_off) is mode
+
+
+def test_counter_reset_payload() -> None:
+    assert COUNTER_RESET == bytes.fromhex("00000000")
+
+
+@pytest.mark.parametrize(
+    ("clock", "now", "in_sync"),
+    [
+        (DeviceClock(1, 10, 0), datetime(2026, 12, 7, 10, 0), True),  # Monday, exact
+        (DeviceClock(1, 10, 1), datetime(2026, 12, 7, 10, 0), True),  # +1 min
+        (DeviceClock(1, 9, 59), datetime(2026, 12, 7, 10, 0), True),  # -1 min
+        (DeviceClock(1, 10, 2), datetime(2026, 12, 7, 10, 0), False),
+        (DeviceClock(1, 11, 0), datetime(2026, 12, 7, 10, 0), False),  # DST hour
+        (DeviceClock(2, 10, 0), datetime(2026, 12, 7, 10, 0), False),  # wrong day
+        (DeviceClock(7, 23, 59), datetime(2026, 12, 7, 0, 0), True),  # Sun→Mon wrap
+    ],
+)
+def test_clock_in_sync(clock: DeviceClock, now: datetime, in_sync: bool) -> None:
+    assert clock_in_sync(clock, now) is in_sync

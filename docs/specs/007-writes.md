@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** Approved (2026-12-10), not started
+- **Status:** In progress — step 1 done (2026-12-13)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -139,7 +139,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 
 ## 7. Step-by-Step Checklist
 
-- [ ] **Step 1:** encoders + sequences in `protocol.py`; `_write_verified` in `api.py`; tests with a
+- [x] **Step 1:** (2026-12-13; 228 tests, entities unchanged, nothing to deploy) encoders + sequences in `protocol.py`; `_write_verified` in `api.py`; tests with a
       fake client. No entity changes yet.
 - [ ] **Step 2:** climate on/off + setpoint (active kind only), mode select, schedule-mode setpoint
       rejected + W3b test hook; deploy; W1–W4, W3b.
