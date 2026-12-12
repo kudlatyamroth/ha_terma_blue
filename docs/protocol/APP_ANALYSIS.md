@@ -85,6 +85,34 @@ The byte layout of the counter is not decoded here yet (captures in SPEC-006).
 The app maps b8 byte 0: low nibble `0xF` → "second" device class, otherwise "first" (changes
 which UI the app shows). Our unit: to capture.
 
+## Supported devices (checked 2026-12-13)
+
+- **No model names in the code.** The Java sources contain no product name (no "MOA", "KTX",
+  "Blue", "Wireless" as a device name). A device counts as a Terma device only by its MAC prefix
+  `CC:22:37` (`bluetooth/ConstantsKt.isTermaDevice`); the name and model are never checked.
+  Resource strings (`res/values/strings.xml`) were not decompiled into `local/sources/`, so a
+  supported-models list could only be there.
+- One protocol (b1–b8, schedule service) serves at least three variants:
+  - **Device class FIRST** (`DeviceClass.FIRST`): heater target shown in °C. Our KTX 4.
+  - **Device class SECOND**: the same heater target (30–60) shown as **percent power**,
+    `(t − 30) × 100 / span` (`utils/ExtensionsKt.heaterTemperatureAsPercent`, home screen and
+    device list). Same bytes, other presentation; fits a controller with power regulation instead
+    of an element thermostat. Which product this is: unknown (MOA Blue is a guess, not evidence).
+    No 5-level setting in the app: SECOND uses the normal 30–60 °C whole-degree setpoint (16 steps
+    with +/−, step = 1/15 of the span; 31 with the slider), so it does not match MOA Blue's
+    5 manual levels unless the device quantises itself. The original MOA code of this fork wrote a
+    different protocol (little-endian temperatures, 4-byte modes `20/21 00 00 00`); if that code
+    worked, MOA Blue is not a BlueLine device at all.
+  - **Fil pilote** (French pilot-wire radiators, `bluetooth/FilpiloteMode`): the mode byte
+    (`& 0x7F`) carries an offset in the tens: COMFORT none, ECO `40`, STOP `50`, ECO1 `60`, ECO2
+    `70`; the rest is the normal mode (e.g. `45` = ECO + manual room). `EncodingKt
+    .extractFilpiloteMode` / `decodeMode`. The device list shows "ECO" / "STOP" / … for them. KTX 4
+    shows no offset (modes 0–9, 16–19 only); our `decode_mode` returns unknown for 40–79.
+- `Mode.OUT_OF_RANGE` (number `-1`) exists only as an app-side state ("out of range" in the device
+  list); no byte decodes to it. An unknown mode byte makes the app's lookup throw.
+- Relevance: SPEC-001 could support class SECOND (percent display) and fil pilote modes cheaply,
+  but only as `verified (app)` until someone with such a device sends captures.
+
 ## Owner's manual (KTX 4 Blue, Polish edition, Terma 2024-02-08)
 
 PDF: https://termaheat.pl/sites/default/files/download/mgke-670_20240208_cibto_1.pdf
@@ -113,8 +141,8 @@ PDF: https://termaheat.pl/sites/default/files/download/mgke-670_20240208_cibto_1
 ## Operating mode (b3)
 
 1 byte. The app masks bit 7 (`& 0x7F`) before decoding — meaning of bit 7 unknown (candidate:
-"relay on / heating now"; to check in captures). Some models encode a "fil pilote" offset in the
-tens; KTX 4 values seen so far have none.
+"relay on / heating now"; to check in captures). Fil pilote devices add an offset in the tens
+(see "Supported devices"); KTX 4 values seen so far have none.
 
 | Value | App name | Target | Seen on KTX 4 |
 | :--- | :--- | :--- | :--- |
