@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — step 1 done (2026-12-13)
+- **Status:** In progress — step 1 done, step 2 code done, waiting for W1–W4 + W3b (2026-12-13)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -141,7 +141,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 
 - [x] **Step 1:** (2026-12-13; 228 tests, entities unchanged, nothing to deploy) encoders + sequences in `protocol.py`; `_write_verified` in `api.py`; tests with a
       fake client. No entity changes yet.
-- [ ] **Step 2:** climate on/off + setpoint (active kind only), mode select, schedule-mode setpoint
+- [ ] **Step 2:** (code 2026-12-13, 240 tests; W3b hook = diagnostic button "Test W3b Schedule Setpoint +1"; waiting for deploy + W1–W4, W3b) climate on/off + setpoint (active kind only), mode select, schedule-mode setpoint
       rejected + W3b test hook; deploy; W1–W4, W3b.
 - [ ] **Step 2b:** setpoint during the schedule: variant B or C (with option + notification) per W3b.
 - [ ] **Step 3:** `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.

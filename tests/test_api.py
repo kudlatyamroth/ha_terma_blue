@@ -1,13 +1,11 @@
-"""Device state handling: decoding of raw reads and blocked writes (no BLE involved)."""
+"""Device state handling: decoding of raw reads (no BLE involved)."""
 
 from __future__ import annotations
 
 import asyncio
 
-import pytest
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
-from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
 from custom_components.terma_moa_blue.const import (
@@ -47,21 +45,6 @@ def test_unknown_mode_is_none() -> None:
     device = _device()
     device._decode(bytes.fromhex("00ef012c"), bytes.fromhex("0213012c"), bytes([0x21, 0, 0, 0]))
     assert device.mode is None
-
-
-@pytest.mark.parametrize(
-    "call",
-    [
-        lambda d: d.set_room_temperature(22.0),
-        lambda d: d.set_element_temperature(50.0),
-        lambda d: d.turn_on(),
-        lambda d: d.turn_off(),
-    ],
-    ids=["set_room", "set_element", "turn_on", "turn_off"],
-)
-def test_writes_are_blocked(call) -> None:
-    with pytest.raises(HomeAssistantError, match="not verified"):
-        asyncio.run(call(_device()))
 
 
 EXTRA = {

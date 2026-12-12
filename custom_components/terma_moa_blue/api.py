@@ -1,8 +1,7 @@
 """BLE transport for the Terma KTX 4 Blue: short connections with manual retry.
 
 Decoding and encoding live in protocol.py (docs/protocol/KTX4_BLE.md). Write sequences follow the
-BlueLine app (SPEC-007); every write is read back, compared and logged in hex. The entity-facing
-methods at the bottom stay blocked until SPEC-007 step 2 wires the entities to the new writes.
+BlueLine app (SPEC-007); every write is read back, compared and logged in hex.
 """
 
 from __future__ import annotations
@@ -81,11 +80,6 @@ RETRY_DELAY = 3.0
 
 # Errors that mean "the BLE link failed, try again". Anything else is a bug and propagates.
 BLE_ERRORS = (BleakError, TimeoutError, OSError)
-
-WRITES_DISABLED = (
-    "Control is disabled: the Terma KTX 4 write protocol is not verified yet. "
-    "Use the BlueLine app to change settings."
-)
 
 # The app waits 1 s after a mode write before reading back (SetMode); we wait after every sequence.
 WRITE_SETTLE_DELAY = 1.0
@@ -566,21 +560,3 @@ class TermaMoaBlueDevice:
             return clock_in_sync(decode_clock(back), now)
         except ValueError:
             return False
-
-    # --- Writes: blocked until the KTX 4 write protocol is verified -------------------------
-
-    async def set_room_temperature(self, temperature: float) -> None:
-        """Set target room temperature (disabled)."""
-        raise HomeAssistantError(WRITES_DISABLED)
-
-    async def set_element_temperature(self, temperature: float) -> None:
-        """Set target element temperature (disabled)."""
-        raise HomeAssistantError(WRITES_DISABLED)
-
-    async def turn_on(self, use_room_temp: bool = True) -> None:
-        """Turn on the heater (disabled)."""
-        raise HomeAssistantError(WRITES_DISABLED)
-
-    async def turn_off(self) -> None:
-        """Turn off the heater (disabled)."""
-        raise HomeAssistantError(WRITES_DISABLED)

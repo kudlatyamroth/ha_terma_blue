@@ -1,4 +1,4 @@
-"""Climate platform for the Terma KTX 4 Blue (read-only until writes are verified)."""
+"""Climate platform for the Terma KTX 4 Blue: room and element thermostats (SPEC-007)."""
 
 from __future__ import annotations
 
@@ -13,12 +13,13 @@ from homeassistant.components.climate import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
 from .coordinator import TermaMoaBlueCoordinator
 from .entity import TermaEntity
-from .protocol import ELEMENT_MODES, ROOM_MODES
+from .protocol import ELEMENT_MODES, ROOM_MODES, KtxMode
 
 
 async def async_setup_entry(
@@ -36,21 +37,35 @@ async def async_setup_entry(
     )
 
 
+ON_OFF = ClimateEntityFeature.TURN_OFF | ClimateEntityFeature.TURN_ON
+
+
+def whole_degrees(temperature: float) -> int:
+    """The heater takes whole degrees only (like the app)."""
+    celsius = round(temperature)
+    if abs(temperature - celsius) > 1e-6:
+        raise ServiceValidationError(f"Use whole degrees, got {temperature} °C")
+    return celsius
+
+
 class TermaMoaBlueClimate(TermaEntity, ClimateEntity):
-    """Room or element thermostat. HEAT when the heater runs in a mode of this kind."""
+    """Room or element thermostat. HEAT when the heater runs in a mode of this kind.
+
+    Heat → manual mode of this kind with the last known setpoint; Off → off. The setpoint can only
+    be changed while a mode of this kind runs (owner decision Q1); the other entity hides it.
+    """
 
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
-    _attr_supported_features = (
-        ClimateEntityFeature.TARGET_TEMPERATURE
-        | ClimateEntityFeature.TURN_OFF
-        | ClimateEntityFeature.TURN_ON
-    )
-    _attr_target_temperature_step = 0.1
+    _attr_supported_features = ON_OFF
+    _attr_target_temperature_step = 1
 
     def __init__(self, coordinator: TermaMoaBlueCoordinator, use_room_temp: bool) -> None:
         """Initialize the climate entity."""
         super().__init__(coordinator, "room_climate" if use_room_temp else "element_climate")
         self._use_room_temp = use_room_temp
+        self._manual_mode = KtxMode.MANUAL_ROOM if use_room_temp else KtxMode.MANUAL_ELEMENT
+        self._own_modes = ROOM_MODES if use_room_temp else ELEMENT_MODES
+        self._last_setpoint: int | None = None  # seen while a mode of this kind ran
         self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
         if use_room_temp:
             self._attr_name = "Room Temperature"
@@ -77,7 +92,13 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity):
         mode = device.mode
         self._attr_native_current_temperature = current
         self._attr_native_target_temperature = target
-        self._attr_hvac_mode = HVACMode.HEAT if mode in own_modes else HVACMode.OFF
+        active = mode in own_modes
+        self._attr_hvac_mode = HVACMode.HEAT if active else HVACMode.OFF
+        self._attr_supported_features = (
+            ON_OFF | ClimateEntityFeature.TARGET_TEMPERATURE if active else ON_OFF
+        )
+        if target is not None and self._attr_min_temp <= target <= self._attr_max_temp:
+            self._last_setpoint = round(target)
 
         if self._attr_hvac_mode is HVACMode.OFF:
             self._attr_hvac_action = HVACAction.OFF
@@ -90,19 +111,40 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity):
             "ktx_mode": mode.name.lower() if mode is not None else None
         }
 
+    def _turn_on_setpoint(self) -> int:
+        """Setpoint for Heat: last one seen in a mode of this kind, else the raw target, else min.
+
+        b1 keeps the last room target while off (capture 004), so it is a good guess after a
+        restart; a mirrored target out of this kind's range falls back to the minimum.
+        """
+        if self._last_setpoint is not None:
+            return self._last_setpoint
+        device = self.coordinator.device
+        raw = device.target_room_temp if self._use_room_temp else device.target_element_temp
+        if raw is not None and self._attr_min_temp <= raw <= self._attr_max_temp:
+            return round(raw)
+        return int(self._attr_min_temp)
+
     async def async_set_temperature(self, **kwargs: Any) -> None:
-        """Set target temperature (blocked in api.py, raises HomeAssistantError)."""
+        """Write the setpoint; only while a mode of this kind runs (not in schedule modes yet)."""
         temperature = kwargs.get(ATTR_TEMPERATURE)
         if temperature is None:
             return
-        if self._use_room_temp:
-            await self.coordinator.device.set_room_temperature(temperature)
-        else:
-            await self.coordinator.device.set_element_temperature(temperature)
+        await self.coordinator.async_write(
+            self.coordinator.device.set_temperature,
+            whole_degrees(temperature),
+            element=not self._use_room_temp,
+        )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
-        """Turn on / off (blocked in api.py, raises HomeAssistantError)."""
+        """Heat → manual mode of this kind with a setpoint; Off → off (only if this kind runs)."""
+        device = self.coordinator.device
         if hvac_mode == HVACMode.OFF:
-            await self.coordinator.device.turn_off()
-        else:
-            await self.coordinator.device.turn_on(use_room_temp=self._use_room_temp)
+            if device.mode in self._own_modes:
+                await self.coordinator.async_write(device.set_mode, KtxMode.OFF)
+            return
+        if device.mode in self._own_modes:
+            return  # already heating in a mode of this kind
+        await self.coordinator.async_write(
+            device.set_mode_with_temperature, self._manual_mode, self._turn_on_setpoint()
+        )

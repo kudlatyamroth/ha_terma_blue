@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import logging
 import random
+from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta
 from typing import Any
 
 from bleak.backends.device import BLEDevice
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -118,6 +120,21 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
         self._schedule_forced = True
         self._schedule_retry_at = None
         await self.async_request_refresh()
+
+    async def async_write[**P](
+        self, write: Callable[P, Awaitable[None]], *args: P.args, **kwargs: P.kwargs
+    ) -> None:
+        """Run one device write (SPEC-007) and show the result.
+
+        A confirmed write already refreshed the state from its read-back; a failed or
+        unconfirmed one triggers a poll so the UI shows the real state, then re-raises.
+        """
+        try:
+            await write(*args, **kwargs)
+        except HomeAssistantError:
+            await self.async_request_refresh()
+            raise
+        self.async_update_listeners()
 
     async def _async_update_data(self) -> None:
         """Fetch data from the device."""

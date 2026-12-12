@@ -1,0 +1,200 @@
+"""Entity → device write mapping (SPEC-007 step 2): climate, mode select, W3b test button."""
+
+from __future__ import annotations
+
+import asyncio
+from types import SimpleNamespace
+from typing import Any, cast
+
+import pytest
+from bleak.backends.device import BLEDevice
+from homeassistant.components.climate import ClimateEntityFeature, HVACMode
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+
+from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
+from custom_components.terma_moa_blue.button import TermaScheduleSetpointTestButton
+from custom_components.terma_moa_blue.climate import TermaMoaBlueClimate
+from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
+from custom_components.terma_moa_blue.protocol import KtxMode
+from custom_components.terma_moa_blue.select import TermaModeSelect
+
+STATES = {
+    # (room hex, element hex, mode hex), captures 003 / 004 / 008 / 002 / 009
+    "manual_room": ("00ef012c", "0213012c", "05"),
+    "off": ("00f000f0", "020b00f0", "00"),
+    "manual_element": ("00db01f4", "01ad01f4", "06"),
+    "schedule_room": ("00ed00f0", "01f400f0", "07"),
+    "schedule_off_slot": ("00ed0000", "01f40000", "08"),
+    "off_element_mirror": ("00f001f4", "020b01f4", "00"),
+    "overheat": ("00f000f0", "033400f0", "10"),
+}
+
+
+class FakeCoordinator(SimpleNamespace):
+    """Records `async_write(method, *args, **kwargs)` calls by method name."""
+
+    def __init__(self, state: str) -> None:
+        device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+        device._decode(*(bytes.fromhex(h) for h in STATES[state]))
+        super().__init__(device=device, writes=[])
+
+    async def async_write(self, write: Any, *args: Any, **kwargs: Any) -> None:
+        self.writes.append((write.__name__, args, kwargs))
+
+
+def _coordinator(state: str) -> FakeCoordinator:
+    return FakeCoordinator(state)
+
+
+def _climate(coordinator: FakeCoordinator, room: bool) -> TermaMoaBlueClimate:
+    return TermaMoaBlueClimate(cast(TermaMoaBlueCoordinator, coordinator), use_room_temp=room)
+
+
+def test_heat_turns_on_manual_mode_with_last_setpoint() -> None:
+    coordinator = _coordinator("off")  # b1 keeps 24.0 while off
+    asyncio.run(_climate(coordinator, room=True).async_set_hvac_mode(HVACMode.HEAT))
+    assert coordinator.writes == [("set_mode_with_temperature", (KtxMode.MANUAL_ROOM, 24), {})]
+
+
+def test_heat_uses_setpoint_seen_in_own_mode() -> None:
+    coordinator = _coordinator("manual_element")
+    climate = _climate(coordinator, room=False)  # sees 50 °C
+    coordinator.device._decode(*(bytes.fromhex(h) for h in STATES["manual_room"]))
+    climate._update_attrs()
+    asyncio.run(climate.async_set_hvac_mode(HVACMode.HEAT))
+    assert coordinator.writes == [("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, 50), {})]
+
+
+def test_heat_falls_back_to_minimum_for_mirrored_target() -> None:
+    coordinator = _coordinator("off")  # element target mirrors room 24.0, below 30
+    asyncio.run(_climate(coordinator, room=False).async_set_hvac_mode(HVACMode.HEAT))
+    assert coordinator.writes == [("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, 30), {})]
+
+
+def test_heat_out_of_range_room_target_falls_back_to_minimum() -> None:
+    coordinator = _coordinator("off_element_mirror")  # b1 target 50.0 > 30
+    asyncio.run(_climate(coordinator, room=True).async_set_hvac_mode(HVACMode.HEAT))
+    assert coordinator.writes == [("set_mode_with_temperature", (KtxMode.MANUAL_ROOM, 15), {})]
+
+
+def test_heat_when_already_heating_this_kind_writes_nothing() -> None:
+    coordinator = _coordinator("schedule_room")
+    asyncio.run(_climate(coordinator, room=True).async_set_hvac_mode(HVACMode.HEAT))
+    assert coordinator.writes == []
+
+
+def test_off_only_from_the_active_entity() -> None:
+    coordinator = _coordinator("manual_room")
+    asyncio.run(_climate(coordinator, room=False).async_set_hvac_mode(HVACMode.OFF))
+    assert coordinator.writes == []
+    asyncio.run(_climate(coordinator, room=True).async_set_hvac_mode(HVACMode.OFF))
+    assert coordinator.writes == [("set_mode", (KtxMode.OFF,), {})]
+
+
+def test_setpoint_feature_only_on_the_active_kind() -> None:
+    coordinator = _coordinator("manual_room")
+    room, element = _climate(coordinator, room=True), _climate(coordinator, room=False)
+    assert room.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
+    assert not element.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
+    assert room.supported_features & ClimateEntityFeature.TURN_ON
+    assert room.target_temperature_step == 1
+
+
+def test_set_temperature_whole_degrees() -> None:
+    coordinator = _coordinator("manual_room")
+    climate = _climate(coordinator, room=True)
+    asyncio.run(climate.async_set_temperature(temperature=23.0))
+    assert coordinator.writes == [("set_temperature", (23,), {"element": False})]
+    with pytest.raises(ServiceValidationError, match="whole degrees"):
+        asyncio.run(climate.async_set_temperature(temperature=22.5))
+
+
+def test_set_temperature_on_inactive_kind_raises_from_device() -> None:
+    """The real device method rejects it (Q1); the entity does not pre-filter."""
+    device = FakeCoordinator("manual_room").device
+    with pytest.raises(HomeAssistantError, match="Element temperature can only be set"):
+        asyncio.run(device.set_temperature(45, element=True))
+
+
+def test_mode_select_options_and_write() -> None:
+    coordinator = _coordinator("manual_element")
+    select = TermaModeSelect(cast(TermaMoaBlueCoordinator, coordinator))
+    assert select.current_option == "manual_heater"
+    assert select.options == [
+        "off",
+        "manual_room",
+        "manual_heater",
+        "schedule_room",
+        "schedule_heater",
+    ]
+    asyncio.run(select.async_select_option("schedule_room"))
+    asyncio.run(select.async_select_option("manual_heater"))  # current mode: no write
+    assert coordinator.writes == [("set_mode", (KtxMode.SCHEDULE_ROOM,), {})]
+
+
+def test_mode_select_shows_special_mode_read_only() -> None:
+    select = TermaModeSelect(cast(TermaMoaBlueCoordinator, _coordinator("overheat")))
+    assert select.current_option == "error_overheat"
+    assert select.options[-1] == "error_overheat"
+    with pytest.raises(ServiceValidationError, match="cannot be selected"):
+        asyncio.run(select.async_select_option("error_overheat"))
+
+
+def test_w3b_button_writes_schedule_target_plus_one() -> None:
+    coordinator = _coordinator("schedule_room")  # block at 24 °C
+    asyncio.run(
+        TermaScheduleSetpointTestButton(cast(TermaMoaBlueCoordinator, coordinator)).async_press()
+    )
+    assert coordinator.writes == [
+        ("set_temperature", (25,), {"element": False, "allow_schedule": True})
+    ]
+
+
+@pytest.mark.parametrize(
+    ("state", "message"),
+    [("manual_room", "only works in a schedule mode"), ("schedule_off_slot", "target is 0")],
+)
+def test_w3b_button_rejects(state: str, message: str) -> None:
+    button = TermaScheduleSetpointTestButton(cast(TermaMoaBlueCoordinator, _coordinator(state)))
+    with pytest.raises(HomeAssistantError, match=message):
+        asyncio.run(button.async_press())
+
+
+class _FailingDevice:
+    async def set_mode(self, mode: KtxMode) -> None:
+        raise HomeAssistantError("Heater did not confirm mode")
+
+
+def test_coordinator_refreshes_after_a_failed_write() -> None:
+    calls: list[str] = []
+    fake = SimpleNamespace(
+        async_request_refresh=lambda: _record(calls, "refresh"),
+        async_update_listeners=lambda: calls.append("listeners"),
+    )
+    with pytest.raises(HomeAssistantError, match="did not confirm"):
+        asyncio.run(
+            TermaMoaBlueCoordinator.async_write(
+                cast(TermaMoaBlueCoordinator, fake), _FailingDevice().set_mode, KtxMode.OFF
+            )
+        )
+    assert calls == ["refresh"]
+
+
+async def _record(calls: list[str], name: str) -> None:
+    calls.append(name)
+
+
+def test_coordinator_updates_listeners_after_a_confirmed_write() -> None:
+    calls: list[str] = []
+    fake = SimpleNamespace(
+        async_request_refresh=lambda: _record(calls, "refresh"),
+        async_update_listeners=lambda: calls.append("listeners"),
+    )
+
+    async def ok(mode: KtxMode) -> None:
+        calls.append(f"write {mode.name}")
+
+    asyncio.run(
+        TermaMoaBlueCoordinator.async_write(cast(TermaMoaBlueCoordinator, fake), ok, KtxMode.OFF)
+    )
+    assert calls == ["write OFF", "listeners"]
