@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — steps 1, 2, 2b done (2026-12-13); next step 3
+- **Status:** In progress — steps 1, 2, 2b done (2026-12-13); step 3 code done, waiting for W5, W5b (2026-12-14)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -91,8 +91,10 @@ the countdown may tick); b4 bytes 0–3 = 0; b5 = written value (±1 min).
 - **Select "Mode"**: `off`, `manual_room`, `manual_heater`, `schedule_room`, `schedule_heater`;
   shows timer / antifreeze / error modes as read-only current state (option list shows them only
   while active). Selecting writes the mode only (the heater keeps its stored setpoint).
-- **Action `start_timer`**: `minutes` 1–240, `target` room|heater, `temperature`, `at_end`
-  turn_off (modes `1`/`2`) | return_to_previous (modes `3`/`4`).
+- **Action `terma_moa_blue.start_timer`** (entity action on the climate entities, step 3): the
+  targeted entity picks room or heater (instead of a `target` field); `minutes` 1–240,
+  `temperature` (that entity's range, whole degrees), `at_end` turn_off (modes `1`/`2`) |
+  return_to_previous (modes `3`/`4`).
 - **Remember the mode before a timer (Q2):** `start_timer` first stores the current mode and its
   setpoint (Store, survives a restart). **Button "Stop Timer"** restores that mode + setpoint
   (mode + setpoint sequence). A timer not started from HA (app, local key) has no stored mode →
@@ -153,7 +155,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
       rejected + W3b test hook; deploy; W1–W4, W3b.
 - [x] **Step 2b:** (2026-12-13, 243 tests) variant A: W3b test button removed, schedule-mode setpoint
       stays rejected with a clearer message; the climate hides its slider in schedule modes; climate presets manual / schedule (owner).
-- [ ] **Step 3:** `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
+- [ ] **Step 3:** (code 2026-12-14, 254 tests; waiting for deploy + W5, W5b) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
 - [ ] **Step 4:** Reset Heating Counter button + clock sync; deploy; W6, W7.
 - [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
 

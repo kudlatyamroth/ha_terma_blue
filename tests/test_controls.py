@@ -26,6 +26,7 @@ STATES = {
     "schedule_room": ("00ed00f0", "01f400f0", "07"),
     "off_element_mirror": ("00f001f4", "020b01f4", "00"),
     "overheat": ("00f000f0", "033400f0", "10"),
+    "timer_room": ("00ef00dc", "021300dc", "01"),
 }
 
 
@@ -39,6 +40,9 @@ class FakeCoordinator(SimpleNamespace):
 
     async def async_write(self, write: Any, *args: Any, **kwargs: Any) -> None:
         self.writes.append((write.__name__, args, kwargs))
+
+    async def async_start_timer(self, *args: Any, **kwargs: Any) -> None:
+        self.writes.append(("coordinator.start_timer", args, kwargs))
 
 
 def _coordinator(state: str) -> FakeCoordinator:
@@ -242,3 +246,74 @@ def test_preset_writes() -> None:
     ]
     with pytest.raises(ServiceValidationError, match="Unknown preset"):
         asyncio.run(room.async_set_preset_mode("eco"))
+
+
+def test_start_timer_action_maps_entity_kind() -> None:
+    coordinator = _coordinator("manual_element")
+    asyncio.run(_climate(coordinator, room=True).async_start_timer(5, 22.0, "turn_off"))
+    asyncio.run(_climate(coordinator, room=False).async_start_timer(60, 45, "return_to_previous"))
+    assert coordinator.writes == [
+        ("coordinator.start_timer", (5, 22, False), {"turn_off": True}),
+        ("coordinator.start_timer", (60, 45, True), {"turn_off": False}),
+    ]
+    with pytest.raises(ServiceValidationError, match="30–60"):
+        asyncio.run(_climate(coordinator, room=False).async_start_timer(5, 25, "turn_off"))
+
+
+class _TimerCoordinator(FakeCoordinator):
+    """Runs the real start / stop timer logic with recorded writes and Store saves."""
+
+    def __init__(self, state: str) -> None:
+        super().__init__(state)
+        self.timer_previous = None
+        self.saved: list[Any] = []
+
+    async def _async_save_timer(self, previous: Any) -> None:
+        self.timer_previous = previous
+        self.saved.append(previous)
+
+    def set_state(self, state: str) -> None:
+        self.device._decode(*(bytes.fromhex(h) for h in STATES[state]))
+
+    async def start(self, *args: Any, **kwargs: Any) -> None:
+        await TermaMoaBlueCoordinator.async_start_timer(cast(Any, self), *args, **kwargs)
+
+    async def stop(self) -> None:
+        await TermaMoaBlueCoordinator.async_stop_timer(cast(Any, self))
+
+
+def test_timer_start_then_stop_restores_manual_mode_and_setpoint() -> None:
+    coordinator = _TimerCoordinator("manual_element")  # 50 °C
+    asyncio.run(coordinator.start(5, 22, False, turn_off=True))
+    coordinator.set_state("timer_room")
+    asyncio.run(
+        coordinator.start(10, 23, False, turn_off=True)
+    )  # second timer keeps the first mode
+    asyncio.run(coordinator.stop())
+    assert coordinator.saved == [(KtxMode.MANUAL_ELEMENT, 50)] * 2 + [None]
+    assert coordinator.writes == [
+        ("start_timer", (5, 22, False), {"turn_off": True}),
+        ("start_timer", (10, 23, False), {"turn_off": True}),
+        ("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, 50), {}),
+    ]
+
+
+def test_timer_from_schedule_restores_mode_only() -> None:
+    coordinator = _TimerCoordinator("schedule_room")
+    asyncio.run(coordinator.start(5, 22, False, turn_off=False))
+    coordinator.set_state("timer_room")
+    asyncio.run(coordinator.stop())
+    assert coordinator.writes[-1] == ("set_mode", (KtxMode.SCHEDULE_ROOM,), {})
+
+
+def test_stop_timer_without_stored_mode_turns_off() -> None:
+    coordinator = _TimerCoordinator("timer_room")  # started from the app
+    asyncio.run(coordinator.stop())
+    assert coordinator.writes == [("set_mode", (KtxMode.OFF,), {})]
+
+
+def test_stop_timer_without_a_timer_is_rejected() -> None:
+    coordinator = _TimerCoordinator("manual_room")
+    with pytest.raises(ServiceValidationError, match="No timer"):
+        asyncio.run(coordinator.stop())
+    assert coordinator.writes == []

@@ -19,7 +19,7 @@ async def async_setup_entry(
 ) -> None:
     """Set up the button."""
     coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([TermaRefreshScheduleButton(coordinator)])
+    async_add_entities([TermaRefreshScheduleButton(coordinator), TermaStopTimerButton(coordinator)])
 
 
 class TermaRefreshScheduleButton(TermaEntity, ButtonEntity):
@@ -38,3 +38,21 @@ class TermaRefreshScheduleButton(TermaEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Request a schedule read with the next poll."""
         await self.coordinator.async_refresh_schedule()
+
+
+class TermaStopTimerButton(TermaEntity, ButtonEntity):
+    """End a running timer: back to the mode before it (stored by start_timer), else off."""
+
+    _attr_name = "Stop Timer"
+    _attr_icon = "mdi:timer-off-outline"
+
+    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+        """Initialize the button."""
+        super().__init__(coordinator, "stop_timer")
+
+    def _update_attrs(self) -> None:
+        """Nothing to copy: the button has no state."""
+
+    async def async_press(self) -> None:
+        """Restore the previous mode."""
+        await self.coordinator.async_stop_timer()

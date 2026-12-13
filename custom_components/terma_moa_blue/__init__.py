@@ -53,6 +53,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         ),
     )
     await coordinator.async_load_schedule()
+    await coordinator.async_load_timer()
     coordinator.device.rated_power_w = entry.options.get(CONF_RATED_POWER, DEFAULT_RATED_POWER)
 
     try:
@@ -88,5 +89,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete the cached schedule when the entry is removed."""
-    await Store(hass, STORAGE_VERSION, f"{DOMAIN}.schedule.{entry.entry_id}").async_remove()
+    """Delete the cached schedule and the stored mode before a timer."""
+    for name in ("schedule", "timer"):
+        await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{name}.{entry.entry_id}").async_remove()

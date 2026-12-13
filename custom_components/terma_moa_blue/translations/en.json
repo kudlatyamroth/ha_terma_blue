@@ -73,5 +73,33 @@
         }
       }
     }
+  },
+  "services": {
+    "start_timer": {
+      "name": "Start timer",
+      "description": "Heat for a number of minutes. The room thermostat starts a room timer (15–30 °C), the element thermostat an element timer (30–60 °C).",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "Timer length, 1–240 minutes."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Setpoint during the timer, whole degrees."
+        },
+        "at_end": {
+          "name": "At the end",
+          "description": "What the heater does when the timer ends."
+        }
+      }
+    }
+  },
+  "selector": {
+    "at_end": {
+      "options": {
+        "return_to_previous": "Return to the previous mode",
+        "turn_off": "Turn off"
+      }
+    }
   }
 }

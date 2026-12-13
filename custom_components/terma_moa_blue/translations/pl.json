@@ -73,5 +73,33 @@
         }
       }
     }
+  },
+  "services": {
+    "start_timer": {
+      "name": "Uruchom timer",
+      "description": "Grzanie przez podaną liczbę minut. Termostat pomieszczenia uruchamia timer pomieszczenia (15–30 °C), termostat grzałki timer grzałki (30–60 °C).",
+      "fields": {
+        "minutes": {
+          "name": "Minuty",
+          "description": "Długość timera, 1–240 minut."
+        },
+        "temperature": {
+          "name": "Temperatura",
+          "description": "Temperatura w trakcie timera, pełne stopnie."
+        },
+        "at_end": {
+          "name": "Po zakończeniu",
+          "description": "Co grzejnik robi po zakończeniu timera."
+        }
+      }
+    }
+  },
+  "selector": {
+    "at_end": {
+      "options": {
+        "return_to_previous": "Powrót do poprzedniego trybu",
+        "turn_off": "Wyłącz"
+      }
+    }
   }
 }

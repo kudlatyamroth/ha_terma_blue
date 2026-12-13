@@ -10,17 +10,21 @@ from typing import Any
 
 from bleak.backends.device import BLEDevice
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .api import TermaMoaBlueDevice
 from .const import DOMAIN, SCHEDULE_RETRY_DELAY, UPDATE_INTERVAL
+from .protocol import ELEMENT_MODES, MANUAL_MODES, SETTABLE_MODES, TIMER_MODES, KtxMode
 
 _LOGGER = logging.getLogger(__name__)
 
 STORAGE_VERSION = 1
+
+# Mode (and manual setpoint) to restore with Stop Timer (SPEC-007 Q2).
+type TimerPrevious = tuple[KtxMode, int | None]
 
 
 def schedule_due(
@@ -83,6 +87,10 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
         )
         self._schedule_forced = False
         self._schedule_retry_at: datetime | None = None
+        self._timer_store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.timer.{entry_id}"
+        )
+        self.timer_previous: TimerPrevious | None = None
 
     def set_schedule_interval(self, hours: int) -> None:
         """Hours between schedule reads; 0 = only with the button (checked at the next poll)."""
@@ -136,6 +144,54 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
             raise
         self.async_update_listeners()
 
+    async def async_load_timer(self) -> None:
+        """Load the mode stored before a timer started from HA."""
+        data = await self._timer_store.async_load()
+        if not data:
+            return
+        try:
+            self.timer_previous = (KtxMode(data["mode"]), data.get("setpoint"))
+        except (KeyError, TypeError, ValueError) as err:
+            _LOGGER.warning("Stored mode before the timer ignored: %s", err)
+
+    async def _async_save_timer(self, previous: TimerPrevious | None) -> None:
+        self.timer_previous = previous
+        if previous is None:
+            await self._timer_store.async_remove()
+        else:
+            await self._timer_store.async_save({"mode": int(previous[0]), "setpoint": previous[1]})
+
+    async def async_start_timer(
+        self, minutes: int, celsius: int, element: bool, *, turn_off: bool
+    ) -> None:
+        """Start a timer; remember the mode before it for Stop Timer (Q2)."""
+        device = self.device
+        mode = device.mode
+        previous: TimerPrevious | None = None
+        if mode in TIMER_MODES:
+            previous = self.timer_previous  # a new timer keeps the mode from before the first one
+        elif mode in SETTABLE_MODES:
+            setpoint = device.element_setpoint if mode in ELEMENT_MODES else device.room_setpoint
+            manual = mode in MANUAL_MODES and setpoint is not None
+            previous = (mode, round(setpoint) if manual and setpoint is not None else None)
+        await self.async_write(device.start_timer, minutes, celsius, element, turn_off=turn_off)
+        await self._async_save_timer(previous)
+
+    async def async_stop_timer(self) -> None:
+        """Return to the mode stored before the timer; off if none is stored."""
+        device = self.device
+        if device.mode not in TIMER_MODES:
+            raise ServiceValidationError("No timer is running")
+        previous = self.timer_previous
+        if previous is None:
+            _LOGGER.info("Stop Timer: no mode stored from before the timer, turning off")
+            await self.async_write(device.set_mode, KtxMode.OFF)
+        elif previous[1] is not None:
+            await self.async_write(device.set_mode_with_temperature, previous[0], previous[1])
+        else:
+            await self.async_write(device.set_mode, previous[0])
+        await self._async_save_timer(None)
+
     async def _async_update_data(self) -> None:
         """Fetch data from the device."""
         now = dt_util.utcnow()
@@ -151,6 +207,9 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
             schedule_ok = await self.device.update(read_schedule=read_schedule)
         except Exception as err:
             raise UpdateFailed(f"Error communicating with device: {err}") from err
+        mode = self.device.mode
+        if self.timer_previous is not None and mode is not None and mode not in TIMER_MODES:
+            await self._async_save_timer(None)  # the timer ended (or was stopped elsewhere)
 
         if not read_schedule:
             return

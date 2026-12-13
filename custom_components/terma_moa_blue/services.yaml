@@ -1,0 +1,32 @@
+start_timer:
+  target:
+    entity:
+      integration: terma_moa_blue
+      domain: climate
+  fields:
+    minutes:
+      required: true
+      example: 60
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+    temperature:
+      required: true
+      example: 25
+      selector:
+        number:
+          min: 15
+          max: 60
+          step: 1
+          unit_of_measurement: °C
+    at_end:
+      required: true
+      default: return_to_previous
+      selector:
+        select:
+          translation_key: at_end
+          options:
+            - return_to_previous
+            - turn_off
