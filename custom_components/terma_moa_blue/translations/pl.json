@@ -1,0 +1,77 @@
+{
+  "config": {
+    "step": {
+      "bluetooth_confirm": {
+        "description": "Czy chcesz skonfigurować {name}?"
+      },
+      "user": {
+        "data": {
+          "address": "Urządzenie"
+        },
+        "description": "Wybierz swój grzejnik Terma KTX 4 Blue"
+      }
+    },
+    "abort": {
+      "already_configured": "To urządzenie jest już skonfigurowane",
+      "no_devices_found": "Nie znaleziono urządzeń Terma KTX 4 Blue"
+    }
+  },
+  "entity": {
+    "climate": {
+      "room_climate": {
+        "name": "Temperatura pomieszczenia",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Ręczny",
+              "schedule": "Harmonogram"
+            }
+          }
+        }
+      },
+      "element_climate": {
+        "name": "Temperatura grzałki",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Ręczny",
+              "schedule": "Harmonogram"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "current_room_temperature": {
+        "name": "Aktualna temperatura pomieszczenia"
+      },
+      "target_room_temperature": {
+        "name": "Zadana temperatura pomieszczenia"
+      },
+      "current_element_temperature": {
+        "name": "Aktualna temperatura grzałki"
+      },
+      "target_element_temperature": {
+        "name": "Zadana temperatura grzałki"
+      },
+      "operating_mode": {
+        "name": "Tryb pracy"
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opcje Terma KTX 4 Blue",
+        "data": {
+          "rated_power": "Moc znamionowa",
+          "schedule_interval": "Odświeżanie harmonogramu"
+        },
+        "data_description": {
+          "rated_power": "Moc znamionowa grzałki, 120–1000 W (domyślnie 200). Znajdziesz ją na grzałce, na fakturze lub w tabeli doboru grzejnika. Energia = czas grzania × moc znamionowa.",
+          "schedule_interval": "Co ile godzin odczytywać tygodniowy harmonogram z grzejnika, 0–336 h (do 2 tygodni, domyślnie 72). 0 = tylko przyciskiem Refresh Schedule. Odczyt zajmuje grzejnik na około 2 sekundy."
+        }
+      }
+    }
+  }
+}

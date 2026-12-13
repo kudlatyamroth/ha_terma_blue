@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "climate": {
+      "room_climate": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "mdi:hand-back-right",
+              "schedule": "mdi:calendar-clock"
+            }
+          }
+        }
+      },
+      "element_climate": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "mdi:hand-back-right",
+              "schedule": "mdi:calendar-clock"
+            }
+          }
+        }
+      }
+    }
+  }
+}
