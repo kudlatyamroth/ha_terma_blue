@@ -16,7 +16,7 @@ from bleak import BleakClient
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from bleak_retry_connector import establish_connection
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from .const import (
     CHAR_CLOCK,
@@ -508,17 +508,21 @@ class TermaMoaBlueDevice:
         element = mode in ELEMENT_MODES
         await self._run_writes([_mode_write(mode), _temperature_write(celsius, element)])
 
-    async def set_temperature(
-        self, celsius: int, element: bool, *, allow_schedule: bool = False
-    ) -> None:
-        """Setpoint of the active target only (Q1); schedule modes need `allow_schedule` (W3b)."""
+    async def set_temperature(self, celsius: int, element: bool) -> None:
+        """Setpoint of the active manual/timer target only (Q1).
+
+        Not in schedule modes: the heater drops it within ~30 min (capture 017, variant A).
+        """
         self._check_writable()
         active = ELEMENT_MODES if element else ROOM_MODES
         if self._mode not in active:
             kind = "Element" if element else "Room"
             raise HomeAssistantError(f"{kind} temperature can only be set in a {kind.lower()} mode")
-        if self._mode in SCHEDULE_MODES and not allow_schedule:
-            raise HomeAssistantError("Switch to a manual mode to change the temperature")
+        if self._mode in SCHEDULE_MODES:
+            raise ServiceValidationError(
+                "The temperature cannot be changed while the schedule is running; "
+                "switch to a manual mode first"
+            )
         await self._run_writes([_temperature_write(celsius, element)])
 
     async def start_timer(

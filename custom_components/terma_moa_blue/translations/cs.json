@@ -19,10 +19,26 @@
   "entity": {
     "climate": {
       "room_climate": {
-        "name": "Pokojová teplota"
+        "name": "Pokojová teplota",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Ruční",
+              "schedule": "Podle programu"
+            }
+          }
+        }
       },
       "element_climate": {
-        "name": "Teplota topné tyče"
+        "name": "Teplota topné tyče",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Ruční",
+              "schedule": "Podle programu"
+            }
+          }
+        }
       }
     },
     "sensor": {

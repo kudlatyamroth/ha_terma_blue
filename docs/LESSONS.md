@@ -107,3 +107,8 @@ _(empty)_
   - *Symptom:* after b3 ← schedule room, HA showed "Room 45 °C" (the mirrored element target) until the next poll.
   - *Root Cause:* the heater updates b1/b2 to the schedule block target some time after the mode write; the read-back 1 s later still had the old value (capture 016).
   - *Rule / Fix:* confirm a mode by read-back, but do not trust the target right after a mode switch; values outside the kind's setpoint range are not shown as a setpoint.
+
+- **A setpoint written in a schedule mode is only a short override (2026-12-13, SPEC-007 W3b)**
+  - *Symptom:* the heater accepted 25 °C in schedule room mode (read-back and app diagnostics showed 25), then went back to 24 °C ~20 min later although the block ran to 23:00 and nothing else wrote.
+  - *Root Cause:* the firmware re-applies the program at the next 30-min slot or full hour (not distinguished yet, capture 017).
+  - *Rule / Fix:* a read-back proves a write was accepted, not that it lasts; for anything that may be overridden, check a few polls later. HA rejects setpoints in schedule modes; use the timer for a temporary change.

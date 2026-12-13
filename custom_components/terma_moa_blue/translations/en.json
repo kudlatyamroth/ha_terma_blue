@@ -19,10 +19,26 @@
   "entity": {
     "climate": {
       "room_climate": {
-        "name": "Room Temperature"
+        "name": "Room Temperature",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "schedule": "Schedule"
+            }
+          }
+        }
       },
       "element_climate": {
-        "name": "Element Temperature"
+        "name": "Element Temperature",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "schedule": "Schedule"
+            }
+          }
+        }
       }
     },
     "sensor": {

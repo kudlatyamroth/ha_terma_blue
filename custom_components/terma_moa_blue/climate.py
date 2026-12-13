@@ -20,7 +20,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
 from .coordinator import TermaMoaBlueCoordinator
 from .entity import TermaEntity
-from .protocol import ELEMENT_MODES, ROOM_MODES, KtxMode
+from .protocol import ELEMENT_MODES, ROOM_MODES, SCHEDULE_MODES, KtxMode
 
 
 async def async_setup_entry(
@@ -38,7 +38,11 @@ async def async_setup_entry(
     )
 
 
-ON_OFF = ClimateEntityFeature.TURN_OFF | ClimateEntityFeature.TURN_ON
+ON_OFF = (
+    ClimateEntityFeature.TURN_OFF | ClimateEntityFeature.TURN_ON | ClimateEntityFeature.PRESET_MODE
+)
+PRESET_MANUAL = "manual"
+PRESET_SCHEDULE = "schedule"
 
 
 def whole_degrees(temperature: float) -> int:
@@ -69,6 +73,9 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         super().__init__(coordinator, "room_climate" if use_room_temp else "element_climate")
         self._use_room_temp = use_room_temp
         self._manual_mode = KtxMode.MANUAL_ROOM if use_room_temp else KtxMode.MANUAL_ELEMENT
+        self._schedule_mode = KtxMode.SCHEDULE_ROOM if use_room_temp else KtxMode.SCHEDULE_ELEMENT
+        self._attr_translation_key = "room_climate" if use_room_temp else "element_climate"
+        self._attr_preset_modes = [PRESET_MANUAL, PRESET_SCHEDULE]
         self._own_modes = ROOM_MODES if use_room_temp else ELEMENT_MODES
         self._last_setpoint: int | None = None  # seen while a mode of this kind ran
         self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
@@ -99,8 +106,16 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         self._attr_native_target_temperature = target
         active = mode in own_modes
         self._attr_hvac_mode = HVACMode.HEAT if active else HVACMode.OFF
+        if mode is self._manual_mode:
+            self._attr_preset_mode = PRESET_MANUAL
+        elif mode is self._schedule_mode:
+            self._attr_preset_mode = PRESET_SCHEDULE
+        else:
+            self._attr_preset_mode = None
+        # No slider in schedule modes: the heater drops such a setpoint (capture 017).
+        settable = active and mode not in SCHEDULE_MODES
         self._attr_supported_features = (
-            ON_OFF | ClimateEntityFeature.TARGET_TEMPERATURE if active else ON_OFF
+            ON_OFF | ClimateEntityFeature.TARGET_TEMPERATURE if settable else ON_OFF
         )
         if target is not None and self._attr_min_temp <= target <= self._attr_max_temp:
             self._last_setpoint = round(target)
@@ -154,6 +169,20 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
             whole_degrees(temperature),
             element=not self._use_room_temp,
         )
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Manual → mode + setpoint like Heat; schedule → mode only; the running preset: nothing."""
+        if preset_mode == self._attr_preset_mode:
+            return
+        device = self.coordinator.device
+        if preset_mode == PRESET_MANUAL:
+            await self.coordinator.async_write(
+                device.set_mode_with_temperature, self._manual_mode, self._turn_on_setpoint()
+            )
+        elif preset_mode == PRESET_SCHEDULE:
+            await self.coordinator.async_write(device.set_mode, self._schedule_mode)
+        else:
+            raise ServiceValidationError(f"Unknown preset {preset_mode}")
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:
         """Heat → manual mode of this kind with a setpoint; Off → off (only if this kind runs)."""

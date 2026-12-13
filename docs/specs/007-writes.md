@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — step 1 done, step 2 code done, W1–W4, W3b done; step 2b waits for the owner's B/C decision (2026-12-13)
+- **Status:** In progress — steps 1, 2, 2b done (2026-12-13); next step 3
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -84,6 +84,10 @@ the countdown may tick); b4 bytes 0–3 = 0; b5 = written value (±1 min).
   - **Manual or timer mode active:** write the setpoint to its characteristic.
   - **Schedule mode active (Q3):** see "Setpoint during the schedule" below.
   - Step 1 °C (whole degrees, like the app).
+  - **Presets `manual` / `schedule` (owner request 2026-12-13, step 2b):** the thermostat card's
+    "Preset modes" feature switches the mode of this kind. Current preset: `manual` / `schedule`
+    when that mode of this kind runs, none otherwise (off, timer, the other kind, errors).
+    `manual` → mode + setpoint like Heat; `schedule` → mode only; the running preset writes nothing.
 - **Select "Mode"**: `off`, `manual_room`, `manual_heater`, `schedule_room`, `schedule_heater`;
   shows timer / antifreeze / error modes as read-only current state (option list shows them only
   while active). Selecting writes the mode only (the heater keeps its stored setpoint).
@@ -109,9 +113,10 @@ first:
   mode back. HA shows a notification "The heater returns to the schedule at 22:00". Option
   "Return to schedule automatically" (default on); off = stays manual until changed by hand.
 - **W3b result (capture 017):** B does not hold: the heater drops the setpoint after ≤ ~30 min
-  inside the same block. Owner decides C or keep the rejection (step 2b).
-- Until then, a setpoint change in a schedule mode is rejected with "Switch to a manual
-  mode to change the temperature".
+  inside the same block.
+- **Chosen: A (owner 2026-12-13):** no setpoint write in a schedule mode. HA rejects it with
+  "The temperature cannot be changed while the schedule is running; switch to a manual mode
+  first" (`ServiceValidationError`). A temporary change is the timer's job (step 3).
 
 ### Errors
 A failed or mismatched write raises `HomeAssistantError` ("Heater did not confirm …, wrote …, read
@@ -144,9 +149,10 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 
 - [x] **Step 1:** (2026-12-13; 228 tests, entities unchanged, nothing to deploy) encoders + sequences in `protocol.py`; `_write_verified` in `api.py`; tests with a
       fake client. No entity changes yet.
-- [ ] **Step 2:** (code 2026-12-13, 240 tests; W3b hook = diagnostic button "Test W3b Schedule Setpoint +1"; waiting for deploy + W1–W4, W3b) climate on/off + setpoint (active kind only), mode select, schedule-mode setpoint
+- [x] **Step 2:** (2026-12-13; W1–W4 captures 014, 016; W3b capture 017) climate on/off + setpoint (active kind only), mode select, schedule-mode setpoint
       rejected + W3b test hook; deploy; W1–W4, W3b.
-- [ ] **Step 2b:** setpoint during the schedule: variant B or C (with option + notification) per W3b.
+- [x] **Step 2b:** (2026-12-13, 243 tests) variant A: W3b test button removed, schedule-mode setpoint
+      stays rejected with a clearer message; the climate hides its slider in schedule modes; climate presets manual / schedule (owner).
 - [ ] **Step 3:** `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
 - [ ] **Step 4:** Reset Heating Counter button + clock sync; deploy; W6, W7.
 - [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
@@ -159,7 +165,8 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
   stores it persistently. Unknown previous mode (timer started elsewhere) → off.
 - **Q3 — setpoint in a schedule mode:** test variant B (W3b); if the heater does not hold it until
   the next block by itself, variant C (HA returns to the schedule at the next change, stored,
-  notification, option "Return to schedule automatically").
+  notification, option "Return to schedule automatically"). **Result:** B fails (017); owner chose
+  A — reject the setpoint in schedule modes (2026-12-13).
 - **Q4 — clock sync:** always on, like the app.
 
 ## 9. Retro

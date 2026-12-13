@@ -10,7 +10,7 @@ import pytest
 from bleak import BleakClient
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.terma_moa_blue import api
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice, WriteNotConfirmedError
@@ -116,14 +116,12 @@ def test_set_temperature_active_kind_only() -> None:
         asyncio.run(device.set_temperature(45, element=True))
 
 
-def test_set_temperature_in_schedule_mode_rejected_unless_allowed() -> None:
+def test_set_temperature_in_schedule_mode_rejected() -> None:
     heater = FakeHeater(mode=7)
     device = _device(heater)
-    with pytest.raises(HomeAssistantError, match="Switch to a manual mode"):
+    with pytest.raises(ServiceValidationError, match="cannot be changed while the schedule"):
         asyncio.run(device.set_temperature(25, element=False))
     assert heater.writes == []
-    asyncio.run(device.set_temperature(25, element=False, allow_schedule=True))  # W3b hook
-    assert heater.writes == [(CHAR_ROOM_TEMP, bytes.fromhex("000000fa"))]
 
 
 def test_start_timer_sequence_as_the_app() -> None:

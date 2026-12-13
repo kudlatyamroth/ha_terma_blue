@@ -1,4 +1,4 @@
-"""Entity → device write mapping (SPEC-007 step 2): climate, mode select, W3b test button."""
+"""Entity → device write mapping (SPEC-007 step 2): climate, mode select."""
 
 from __future__ import annotations
 
@@ -13,7 +13,6 @@ from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.button import TermaScheduleSetpointTestButton
 from custom_components.terma_moa_blue.climate import TermaMoaBlueClimate
 from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
 from custom_components.terma_moa_blue.protocol import KtxMode
@@ -25,7 +24,6 @@ STATES = {
     "off": ("00f000f0", "020b00f0", "00"),
     "manual_element": ("00db01f4", "01ad01f4", "06"),
     "schedule_room": ("00ed00f0", "01f400f0", "07"),
-    "schedule_off_slot": ("00ed0000", "01f40000", "08"),
     "off_element_mirror": ("00f001f4", "020b01f4", "00"),
     "overheat": ("00f000f0", "033400f0", "10"),
 }
@@ -99,6 +97,9 @@ def test_setpoint_feature_only_on_the_active_kind() -> None:
     assert not element.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
     assert room.supported_features & ClimateEntityFeature.TURN_ON
     assert room.target_temperature_step == 1
+    schedule = _climate(_coordinator("schedule_room"), room=True)
+    assert not schedule.supported_features & ClimateEntityFeature.TARGET_TEMPERATURE
+    assert schedule.hvac_mode is HVACMode.HEAT
 
 
 def test_set_temperature_whole_degrees() -> None:
@@ -139,26 +140,6 @@ def test_mode_select_shows_special_mode_read_only() -> None:
     assert select.options[-1] == "error_overheat"
     with pytest.raises(ServiceValidationError, match="cannot be selected"):
         asyncio.run(select.async_select_option("error_overheat"))
-
-
-def test_w3b_button_writes_schedule_target_plus_one() -> None:
-    coordinator = _coordinator("schedule_room")  # block at 24 °C
-    asyncio.run(
-        TermaScheduleSetpointTestButton(cast(TermaMoaBlueCoordinator, coordinator)).async_press()
-    )
-    assert coordinator.writes == [
-        ("set_temperature", (25,), {"element": False, "allow_schedule": True})
-    ]
-
-
-@pytest.mark.parametrize(
-    ("state", "message"),
-    [("manual_room", "only works in a schedule mode"), ("schedule_off_slot", "target is 0")],
-)
-def test_w3b_button_rejects(state: str, message: str) -> None:
-    button = TermaScheduleSetpointTestButton(cast(TermaMoaBlueCoordinator, _coordinator(state)))
-    with pytest.raises(HomeAssistantError, match=message):
-        asyncio.run(button.async_press())
 
 
 class _FailingDevice:
@@ -231,3 +212,33 @@ def test_last_element_setpoint_restored_after_restart(saved: object, expected: i
     assert coordinator.writes == [
         ("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, expected), {})
     ]
+
+
+@pytest.mark.parametrize(
+    ("state", "room", "preset"),
+    [
+        ("manual_room", True, "manual"),
+        ("schedule_room", True, "schedule"),
+        ("schedule_room", False, None),
+        ("manual_element", False, "manual"),
+        ("off", True, None),
+    ],
+)
+def test_preset_follows_mode_of_this_kind(state: str, room: bool, preset: str | None) -> None:
+    climate = _climate(_coordinator(state), room=room)
+    assert climate.preset_mode == preset
+    assert climate.supported_features & ClimateEntityFeature.PRESET_MODE
+
+
+def test_preset_writes() -> None:
+    coordinator = _coordinator("manual_room")  # room 30 °C
+    room = _climate(coordinator, room=True)
+    asyncio.run(room.async_set_preset_mode("manual"))  # already running
+    asyncio.run(room.async_set_preset_mode("schedule"))
+    asyncio.run(_climate(coordinator, room=False).async_set_preset_mode("manual"))
+    assert coordinator.writes == [
+        ("set_mode", (KtxMode.SCHEDULE_ROOM,), {}),
+        ("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, 30), {}),
+    ]
+    with pytest.raises(ServiceValidationError, match="Unknown preset"):
+        asyncio.run(room.async_set_preset_mode("eco"))
