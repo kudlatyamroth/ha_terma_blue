@@ -74,7 +74,8 @@ the countdown may tick); b4 bytes 0–3 = 0; b5 = written value (±1 min).
 
 - **Climate "Room" / "Element"** (existing):
   - HVAC **Heat** → manual mode of that kind (`5` room / `6` heater) with the entity's last known
-    setpoint (or the minimum if none), via mode + setpoint.
+    setpoint (or the minimum if none), via mode + setpoint. The last setpoint of each kind survives
+    an HA restart (state attribute `last_setpoint`, `RestoreEntity`; owner request 2026-12-13).
   - HVAC **Off** → mode `0`.
   - **Set temperature only on the active kind (Q1):** the entity whose kind (room / heater) is not
     active drops `TARGET_TEMPERATURE` from its supported features, so HA hides the setpoint
@@ -119,10 +120,10 @@ A failed or mismatched write raises `HomeAssistantError` ("Heater did not confir
 | # | Step | Do in HA | Check on the heater / in the app |
 | :--- | :--- | :--- | :--- |
 | W1 ✅ | 2 | Room climate → Off, then Heat | heater off / on in manual room, app shows it (2026-12-13, capture 014) |
-| W2 | 2 | Room climate setpoint 22 → 23 °C | app shows 23 °C |
-| W3 | 2 | Element climate → Heat, setpoint 45 °C | app: manual heater 45 °C |
+| W2 ✅ | 2 | Room climate setpoint 22 → 23 °C | app shows 23 °C |
+| W3 ✅ | 2 | Element climate → Heat, setpoint 45 °C | app: manual heater 45 °C |
 | W3b | 2 | in a schedule mode during a block, write setpoint +1 °C **without** changing the mode (a test button/action in the debug build) | does b1/b2 target change? what does the app show? what happens at the next block boundary? |
-| W4 | 2 | Mode select → schedule room | app: schedule mode, program unchanged |
+| W4 ✅ | 2 | Mode select → schedule room | app: schedule mode, program unchanged |
 | W5 | 3 | from manual heater 45 °C: `start_timer` 5 min room 22 °C, turn off; Stop Timer | app shows the timer; after Stop: manual heater 45 °C again |
 | W5b | 3 | `start_timer` 2 min, let it end by itself | heater off at the end (turn-off timer) |
 | W6 | 4 | Reset Heating Counter (only if you accept losing the current count) | Heating Time → 0 |

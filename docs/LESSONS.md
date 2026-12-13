@@ -102,3 +102,8 @@ _(empty)_
 - **New ruff defaults are broader than the classic `E`/`F` set (ruff 0.17)**
   - *Symptom:* a plain `[tool.ruff]` config reported `BLE001` (blind `except Exception`) and `RUF012`.
   - *Rule / Fix:* treat them as real findings; fix in the file's own spec step instead of disabling rules.
+
+- **A read-back right after a mode write can show the old target (2026-12-13, SPEC-007 W4)**
+  - *Symptom:* after b3 ← schedule room, HA showed "Room 45 °C" (the mirrored element target) until the next poll.
+  - *Root Cause:* the heater updates b1/b2 to the schedule block target some time after the mode write; the read-back 1 s later still had the old value (capture 016).
+  - *Rule / Fix:* confirm a mode by read-back, but do not trust the target right after a mode switch; values outside the kind's setpoint range are not shown as a setpoint.

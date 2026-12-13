@@ -9,6 +9,7 @@ from typing import Any, cast
 import pytest
 from bleak.backends.device import BLEDevice
 from homeassistant.components.climate import ClimateEntityFeature, HVACMode
+from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
@@ -198,3 +199,35 @@ def test_coordinator_updates_listeners_after_a_confirmed_write() -> None:
         TermaMoaBlueCoordinator.async_write(cast(TermaMoaBlueCoordinator, fake), ok, KtxMode.OFF)
     )
     assert calls == ["write OFF", "listeners"]
+
+
+def test_stale_mirrored_target_after_switch_to_schedule_is_not_a_setpoint() -> None:
+    """Capture 016: 1 s after b3 ← 07 the room target still read 45.0 (mirrored element target)."""
+    coordinator = _coordinator("manual_element")
+    device = coordinator.device
+    device._decode(bytes.fromhex("00f101c2"), bytes.fromhex("01c301c2"), bytes.fromhex("07"))
+    assert device.room_setpoint is None
+    room = _climate(coordinator, room=True)
+    assert room.hvac_mode is HVACMode.HEAT
+    assert room.target_temperature is None
+    device._decode(bytes.fromhex("00f000f0"), bytes.fromhex("01d800f0"), bytes.fromhex("07"))
+    assert device.room_setpoint == 24.0  # next poll: the schedule block target
+
+
+@pytest.mark.parametrize(
+    ("saved", "expected"),
+    [(45, 45), (45.0, 45), (None, 30), ("x", 30), (75, 30)],  # out of range / junk → minimum
+)
+def test_last_element_setpoint_restored_after_restart(saved: object, expected: int) -> None:
+    coordinator = _coordinator("off")  # element target mirrors room 24.0 → no element setpoint
+    climate = _climate(coordinator, room=False)
+
+    async def last_state() -> State:
+        return State("climate.element", "off", {"last_setpoint": saved})
+
+    climate.async_get_last_state = last_state  # type: ignore[method-assign]
+    asyncio.run(climate._async_restore_setpoint())
+    asyncio.run(climate.async_set_hvac_mode(HVACMode.HEAT))
+    assert coordinator.writes == [
+        ("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, expected), {})
+    ]

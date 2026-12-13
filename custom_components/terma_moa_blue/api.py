@@ -34,10 +34,12 @@ from .const import (
 from .protocol import (
     COUNTER_RESET,
     ELEMENT_MODES,
+    ELEMENT_SETPOINT_RANGE,
     ERROR_MODES,
     MANUAL_MODES,
     MODE_MASK,
     ROOM_MODES,
+    ROOM_SETPOINT_RANGE,
     SCHEDULE_MODES,
     SETTABLE_MODES,
     TIMER_MODES,
@@ -101,6 +103,12 @@ EXTRA_CHARS = {
     RAW_TIMER: CHAR_TIMER,
     RAW_DIAGNOSTIC: CHAR_DIAGNOSTIC,
 }
+
+
+def _in_range(value: float | None, allowed: range, active: bool) -> float | None:
+    if not active or value is None or not allowed.start <= value <= allowed.stop - 1:
+        return None
+    return value
 
 
 class WriteNotConfirmedError(HomeAssistantError):
@@ -201,13 +209,20 @@ class TermaMoaBlueDevice:
 
     @property
     def room_setpoint(self) -> float | None:
-        """Room target, only while a room mode is active (b1 mirrors the element target otherwise)."""
-        return self._target_room_temp if self._mode in ROOM_MODES else None
+        """Room target while a room mode is active and the value is a valid room setpoint.
+
+        b1 mirrors the element target in element modes, and right after a switch to a schedule
+        mode it still holds the old (mirrored) value for a while (capture 016), so a value out of
+        the room range is not a setpoint.
+        """
+        return _in_range(self._target_room_temp, ROOM_SETPOINT_RANGE, self._mode in ROOM_MODES)
 
     @property
     def element_setpoint(self) -> float | None:
-        """Element target, only while an element mode is active (b2 mirrors the room target otherwise)."""
-        return self._target_element_temp if self._mode in ELEMENT_MODES else None
+        """Element target while an element mode is active and the value is in the element range."""
+        return _in_range(
+            self._target_element_temp, ELEMENT_SETPOINT_RANGE, self._mode in ELEMENT_MODES
+        )
 
     @property
     def mode(self) -> KtxMode | None:

@@ -227,3 +227,23 @@ log of the new app) shows the bytes.
 - **Fit with our decoding:** b4 likely carries two counters ("Total working time of the heating
   element" vs "Total device working time" or "Total Energy Used") — matches our counter A / B
   split (`KTX4_BLE.md`), still unverified.
+
+### New app: GATT sequence from logcat (2026-12-13 21:05–21:09)
+
+The app's BLE plugin (flutter_blue_plus) logs every read/write with the characteristic, but **not
+the value** (from the owner's bugreport; the Samsung phone did not include the HCI snoop file).
+Owner actions: open the heater, change the setpoint 24 → 23 → 24 °C, download the schedule.
+
+- **Poll:** connect → read GAP device name (`2a00`) → b1, b2, b3, b4, b5, b6, b7, b8, **b9** in
+  order (~60 ms each) → stay connected ~10 s → disconnect. So b9 is read like the others.
+- **Clock:** b5 is **written after every read of b5** (21:08:36, :39, :45, 21:09:15), even twice
+  in the same minute → the new app syncs the clock unconditionally, not only when it differs.
+- **Mode write** (21:08:35, 21:09:14): b3 ← manual room, later ← schedule room (owner: switched to
+  "Własny" to set 23 °C, then back to "Harmonogram") → read back b3, b1, b2, b5 (~0.1 s after, no
+  1 s wait) → write b5.
+- **Setpoint in a schedule mode:** the new app does not offer it either; the owner had to switch to
+  manual first (same as our rule until W3b).
+- **Setpoint change** (21:08:38, 21:08:44, = 23 and 24 °C): **only b1** is written (manual room),
+  no mode write, then a full read b1–b9 and the b5 write.
+- **Schedule download** (21:08:59–21:09:03): 34 × (write `d973f2e1`, read `d973f2e2`), like the
+  old app; b7 is not read separately (it is part of every poll).

@@ -15,6 +15,7 @@ from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
 from .coordinator import TermaMoaBlueCoordinator
@@ -48,11 +49,15 @@ def whole_degrees(temperature: float) -> int:
     return celsius
 
 
-class TermaMoaBlueClimate(TermaEntity, ClimateEntity):
+ATTR_LAST_SETPOINT = "last_setpoint"
+
+
+class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
     """Room or element thermostat. HEAT when the heater runs in a mode of this kind.
 
     Heat → manual mode of this kind with the last known setpoint; Off → off. The setpoint can only
     be changed while a mode of this kind runs (owner decision Q1); the other entity hides it.
+    The last setpoint survives a restart (state attribute `last_setpoint`, restored on start).
     """
 
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
@@ -108,8 +113,22 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity):
             self._attr_hvac_action = HVACAction.IDLE
 
         self._attr_extra_state_attributes = {
-            "ktx_mode": mode.name.lower() if mode is not None else None
+            "ktx_mode": mode.name.lower() if mode is not None else None,
+            ATTR_LAST_SETPOINT: self._last_setpoint,
         }
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last setpoint of this kind from the previous run."""
+        await super().async_added_to_hass()
+        await self._async_restore_setpoint()
+
+    async def _async_restore_setpoint(self) -> None:
+        if self._last_setpoint is not None or (state := await self.async_get_last_state()) is None:
+            return
+        value = state.attributes.get(ATTR_LAST_SETPOINT)
+        if isinstance(value, int | float) and self._attr_min_temp <= value <= self._attr_max_temp:
+            self._last_setpoint = round(value)
+            self._update_attrs()
 
     def _turn_on_setpoint(self) -> int:
         """Setpoint for Heat: last one seen in a mode of this kind, else the raw target, else min.

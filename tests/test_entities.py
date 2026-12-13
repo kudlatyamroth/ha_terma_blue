@@ -74,7 +74,7 @@ def test_room_climate_values_capture_003() -> None:
     assert climate.native_current_temperature == 23.9
     assert climate.native_target_temperature == 30.0
     assert climate.hvac_action is HVACAction.HEATING
-    assert climate.extra_state_attributes == {"ktx_mode": "manual_room"}
+    assert climate.extra_state_attributes == {"ktx_mode": "manual_room", "last_setpoint": 30}
 
 
 def test_sensors_capture_004_off() -> None:
