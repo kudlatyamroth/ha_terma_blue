@@ -49,7 +49,7 @@ Fill from a full GATT dump (SPEC-003, step 3a). The MOA values below are the sta
 | Mode | b3 | 0, `& 0x7F` (as the app) | `0` off, `1`/`2` timer room/heater (turn off at the end), `3`/`4` timer room/heater returning to the previous mode (app: "dryer"), `5` manual room ("custom"), `6` manual heater, `7`/`8` schedule room/heater, `9` antifreeze, `16`–`19` errors (`APP_ANALYSIS.md`) | | **verified** for `0`, `5`, `6`, `7`, `8` (captures); the rest: **verified (app)** | 001–009 |
 | Mode flag | b3 | 0, bit 7 | `raw >> 7`; meaning unknown; **not** "heating now" (0 while heating in 010) | | unverified (diagnostic only) | 010 |
 | Heating counter A | b4 | 0–3 | `uint32 BE` **seconds of heating since the last reset, in 300 s steps** (52132 = 14 h 28 min) | | **verified** (only 0 / +300 steps; +300 per ~5 min of continuous heating in 010, every other poll while cycling in 011). **Open:** whether partial 5-min chunks carry over or are dropped — needs a wattmeter / smart-plug comparison over a day | 010, 011 |
-| Heating counter B | b4 | 4–7 | `uint32 BE`, constant 46256 in room **and** element modes; meaning unknown (previous period? total before reset?) | | unverified | 010, 011 |
+| Heating counter B | b4 | 4–7 | `uint32 BE`, constant 46256 in room **and** element modes; changed to 55296 when A was reset (014, reset not done by HA); meaning unknown | | unverified | 010, 011, 014 |
 | Clock | b5 | 0–2 | weekday `1`=Mon … `7`=Sun, hour, minute | 1–7, 0–23, 0–59 | verified (app); HA matches the heater (owner, 2026-12-10) | — |
 | Timer remaining | b6 | 0 | minutes to the end | 0–240 | verified (app) | — |
 | Device class | b8 | 0 | low nibble `0xF` → "second", else "first" | | verified (app) | — |
@@ -77,7 +77,7 @@ write), reads back b1–b3 plus every written characteristic and compares.
 
 | Action | Char | Payload | Read-back check | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| Mode | b3 | 1 byte, mode number (`0`, `5`–`8` directly; `1`–`4` only in the timer sequence) | `& 0x7F` = mode | verified (app) |
+| Mode | b3 | 1 byte, mode number (`0`, `5`–`8` directly; `1`–`4` only in the timer sequence) | `& 0x7F` = mode | **verified** for `0`, `5` (W1, 014); rest verified (app) |
 | Room setpoint | b1 | whole °C × 10, `uint32 BE`: 24 → `00 00 00 f0`; 15–30 | bytes 2–3 = written | verified (app) |
 | Element setpoint | b2 | same, 30–60: 45 → `00 00 01 c2` | bytes 2–3 = written | verified (app) |
 | Timer | b6 | `00 mm`, 1–240 min (a read has the minutes in byte 0) | byte 0 = minutes ±1 | verified (app) |
@@ -133,3 +133,4 @@ and whether modes are `0/5/6/7/8` (gist, KTX4) or `0x20/0x21` (MOA code).
 - 2026-12-10: Capture 012 → first schedule read: read frames use header `0xDD` (not `0x55`), CRC valid in 34/34; program Mon–Fri 07–22, Sat–Sun 07–23 room 24 °C; early start 0.
 - 2026-12-10: Capture 013 → second schedule read (button), identical frames, no layout warning → read frame `DD n 22 … crc` verified.
 - 2026-12-13: SPEC-007 step 1 → Writes table rewritten from the app source (encoders + sequences, `verified (app)`); MOA LE payloads and the gist notes dropped.
+- 2026-12-13: Capture 014 → first HA writes (W1): mode `0`/`5` and mode + room setpoint confirmed by read-back and the app. Between 010/011 and 014 the counter was reset (A 52132 → 600, B 46256 → 55296) and the clock fell 10 min behind; cause unknown (new app 2.0.1 installed that day).

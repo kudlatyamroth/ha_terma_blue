@@ -175,3 +175,55 @@ PDF: https://termaheat.pl/sites/default/files/download/mgke-670_20240208_cibto_1
 - So "not authorized" on the phone means the **Android bond no longer matches the heater's stored
   key** (e.g. the heater re-paired with another central such as the ESP32 proxy and dropped or
   replaced the phone's key). How many bonds the KTX 4 keeps is unknown.
+
+## New app: Terma "Blue" 2.0.1 (`org.terma.bluelineble`, checked 2026-12-13)
+
+Source: the owner's own copy, pulled with adb (`local/bluelineble-2.0.1/`, outside git). A Flutter
+app (Dart 3.13.7, project "blueline3"); the logic is AOT-compiled in `libapp.so`. blutter
+(commit 2026-08-18) cannot read Dart 3.13 snapshots yet (symbols `_kDartSnapshotData/Text`
+instead of `_kDartVmSnapshotData`), so **only strings were read**: names of files, functions,
+fields and UI texts, no byte offsets. Everything here is **unverified** until a capture (HCI snoop
+log of the new app) shows the bytes.
+
+- **Protocol library** `blueline_protocol`: `heater_codec.dart`, `heater_codec_v1.dart`,
+  `heater_codec_v2.dart` (two codec versions, likely per firmware), `heater_protocol.dart`
+  (`HeaterProtocol.forSession`), `schedule_codec.dart`, `ota_protocol.dart`, `crc16.dart`.
+  Characteristic models: `device_clock`, `diagnostics`, `heater_timer`, `operating_mode`,
+  `power_consumption`, `receipt_of_confirmation`, `sensor_payload`, `service_settings`,
+  `telemetry`, `temperatures`.
+- **UUIDs:** the same b0–b8 and d973f2e0–e2, plus a **new `d97352b9-…`** (meaning unknown;
+  candidates from the code names: the name stored in the heater — `decodeName`/`encodeName`,
+  "Name stored in the heater" — or `receipt_of_confirmation`).
+- **Hardware types:** only `ktx4` and `unknownHardware` ("Unknown heater type (hardware …)"); the
+  app describes itself as for "TERMA heaters of the BLUE series". No MOA, no fil pilote strings,
+  no device class FIRST/SECOND names found.
+- **Codec function names:** `decodeRoomTemperature`, `decodeHeaterTemperature`,
+  `encodeRoomTemperature`, `encodeHeaterTemperature`, `encodeHeaterSetpoint`,
+  `decodeOperatingMode`/`encodeOperatingMode`, `decodeTimer`/`encodeTimer`,
+  `decodeClock`/`encodeClock`, `decodePowerConsumption`/`encodePowerConsumption`,
+  `decodeDiagnostics`, `decodeEventFlags`, `decodePermanentFlags`, `decodeSensorPayload`,
+  `decodeSettings`, `decodeAheadOfSchedule` (= early start), `decodeDeviceSchedule`,
+  `encodeActiveDays`, `decodeReceipt`/`encodeReceipt`, `decodeName`/`encodeName`,
+  `calculatePowerOfHeater`. Mode names include `manualRoom`, `manualHeater`, `timerRoom`,
+  `timerHeater`, `dryer`, `dryerRoom` (= our 1–4), `antifreezeRegistered`.
+- **Diagnostics fields** (most likely the 44 bytes of b8; order and size unknown):
+  `counterHeaterOn` ("Number of heater starts in history"), `counterHeaterOnWhenTempRead`,
+  `counterAntiFreezeOn`, `counterNoWater`, `counterOverheatOn`, `counterOverheatOff`,
+  `counterResetsSinceWatchDog`, `counterOnWithResetSinceWatchDog`, `maxTempInSensor1`,
+  `maxTempInSensor2`, `firstMinTempNoWater`, `minTempNoWater`, `maxTempNoWater`,
+  `maxTempFallSpeed`, `maxElectricCurrentIntensity`; UI also shows "Measured current",
+  "Calculated heater power", "Total working time of the heating element", "Total device working
+  time", "Total Energy Used", "Current operating mode", "Last room temperature", "Last heater
+  temperature", hardware/software version, software version of the room-temperature and
+  window-opening sensors. Error/event flags: `sensor1Open`, `sensor1Short`, `sensor2Open`,
+  `sensor2Short`, NOWATER, NOWATER2, OVHTON, OVHTOFF, AFT (antifreeze), watchdog.
+- **Service settings:** AntiFreeze start temperature, Triac activation, power regulator fill
+  ("Filling the power regulator"), manual and automatic room-temperature correction
+  (`manualCorrectionRoomTemp`), correction of the displayed temperature, "Setpoints stored in the
+  heater".
+- **New features:** heater pairs (two heaters, one schedule, "Break the pair"), external BLE
+  sensors (room temperature, window opening; `sensor_payload`), firmware update over BLE (the app
+  removes the bond before the update; the heater must be paired again after it).
+- **Fit with our decoding:** b4 likely carries two counters ("Total working time of the heating
+  element" vs "Total device working time" or "Total Energy Used") — matches our counter A / B
+  split (`KTX4_BLE.md`), still unverified.
