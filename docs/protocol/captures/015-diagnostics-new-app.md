@@ -55,3 +55,6 @@ mirrors room), "Nazwa zapisana w grzejniku" `KTX4 Blue TERMA` (probably b9).
   015. Units of most fields unknown (last room temp 1230 at 24.2 °C on the dashboard).
 - Open: bytes 24 and 32 (always `01` so far), the flags (two warnings vs `00 04`), widths of the
   all-zero fields. One capture → **hypothesis**; a second app screen with changed values verifies it.
+- **Later (same evening):** bytes 28–29 follow the room target ×10 (`00 e6` 23 °C, `00 f0` 24 °C,
+  `00 fa` 25 °C) and bytes 30–31 the element temperature ×10 (matches b2 current within 0.1 °C in
+  four HA polls). The app's labels for these two fields are wrong (it splits 28–29 into two bytes).

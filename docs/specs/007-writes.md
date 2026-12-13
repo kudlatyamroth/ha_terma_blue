@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — step 1 done, step 2 code done, waiting for W1–W4 + W3b (2026-12-13)
+- **Status:** In progress — step 1 done, step 2 code done, W1–W4, W3b done; step 2b waits for the owner's B/C decision (2026-12-13)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -108,7 +108,9 @@ first:
   to schedule at <next change>" (Store, survives a restart), and at that time writes the schedule
   mode back. HA shows a notification "The heater returns to the schedule at 22:00". Option
   "Return to schedule automatically" (default on); off = stays manual until changed by hand.
-- Until W3b decides, a setpoint change in a schedule mode is rejected with "Switch to a manual
+- **W3b result (capture 017):** B does not hold: the heater drops the setpoint after ≤ ~30 min
+  inside the same block. Owner decides C or keep the rejection (step 2b).
+- Until then, a setpoint change in a schedule mode is rejected with "Switch to a manual
   mode to change the temperature".
 
 ### Errors
@@ -122,7 +124,7 @@ A failed or mismatched write raises `HomeAssistantError` ("Heater did not confir
 | W1 ✅ | 2 | Room climate → Off, then Heat | heater off / on in manual room, app shows it (2026-12-13, capture 014) |
 | W2 ✅ | 2 | Room climate setpoint 22 → 23 °C | app shows 23 °C |
 | W3 ✅ | 2 | Element climate → Heat, setpoint 45 °C | app: manual heater 45 °C |
-| W3b | 2 | in a schedule mode during a block, write setpoint +1 °C **without** changing the mode (a test button/action in the debug build) | does b1/b2 target change? what does the app show? what happens at the next block boundary? |
+| W3b ✅ | 2 | in a schedule mode during a block, write setpoint +1 °C **without** changing the mode (a test button/action in the debug build) | does b1/b2 target change? what does the app show? what happens at the next block boundary? → accepted, but back to the program by the next slot / full hour (21:39 → 22:01), capture 017 |
 | W4 ✅ | 2 | Mode select → schedule room | app: schedule mode, program unchanged |
 | W5 | 3 | from manual heater 45 °C: `start_timer` 5 min room 22 °C, turn off; Stop Timer | app shows the timer; after Stop: manual heater 45 °C again |
 | W5b | 3 | `start_timer` 2 min, let it end by itself | heater off at the end (turn-off timer) |

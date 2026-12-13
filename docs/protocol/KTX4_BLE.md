@@ -53,7 +53,7 @@ Fill from a full GATT dump (SPEC-003, step 3a). The MOA values below are the sta
 | Clock | b5 | 0–2 | weekday `1`=Mon … `7`=Sun, hour, minute | 1–7, 0–23, 0–59 | verified (app); HA matches the heater (owner, 2026-12-10) | — |
 | Timer remaining | b6 | 0 | minutes to the end | 0–240 | verified (app) | — |
 | Device class | b8 | 0 | low nibble `0xF` → "second", else "first" | | verified (app) | — |
-| Diagnostics | b8 | 0–43 | uint8/uint16 BE fields in the app's screen order: 0 hw version, 1 sw version, 2/3 overheat end/start temp, 4 antifreeze start temp, 5/6 max/min temp during NOWATER, 7 max temperature rise, 8–9/10–11/12–13/14–15 starts at the last OVHTOFF/OVHTON/AFT/NOWATER, 16–19 heater starts in history, 20–21 watchdog resets, 22–23 starts at the last watchdog reset, 25 max temp fall speed, 26 power regulator fill, 27 calculated heater power, 28/29 initial room temp 1/2, 30–31 starts at temperature read, 33 first min temp during NOWATER, 34 PID value, 35 displayed-temp correction, 36–37 last heater temp, 38–39 last room temp, 40–41 operating state; 24, 32, 42–43 unknown (flags?) | | hypothesis (one app screen with raw frame) | 015 |
+| Diagnostics | b8 | 0–43 | uint8/uint16 BE fields in the app's screen order: 0 hw version, 1 sw version, 2/3 overheat end/start temp, 4 antifreeze start temp, 5/6 max/min temp during NOWATER, 7 max temperature rise, 8–9/10–11/12–13/14–15 starts at the last OVHTOFF/OVHTON/AFT/NOWATER, 16–19 heater starts in history, 20–21 watchdog resets, 22–23 starts at the last watchdog reset, 25 max temp fall speed, 26 power regulator fill, 27 calculated heater power, 28–29 **room target ×10** (uint16; the app labels it "initial room temp 1/2" as two bytes), 30–31 **element temperature ×10** (the app labels it "starts at temperature read"), 33 first min temp during NOWATER, 34 PID value, 35 displayed-temp correction, 36–37 last heater temp, 38–39 last room temp, 40–41 operating state; 24, 32, 42–43 unknown (flags?) | | hypothesis (one app screen with raw frame); 28–29 and 30–31 **verified** (match b1 target / b2 current in 014, 016 ×2, 015, 21:44 poll) | 015, 016 |
 
 ## Weekly Schedule (SPEC-005, `schedule.py`)
 
@@ -94,7 +94,8 @@ write), reads back b1–b3 plus every written characteristic and compares.
 | Clock sync | read b5 → write b5 if it differs (`ReadBasicParams.syncDate`) |
 
 Our rules on top of the app: no writes in error modes `16`–`19` except off; a setpoint only for the
-active target; until W3b, no setpoint write in schedule modes.
+active target; no setpoint write in schedule modes (the heater keeps it only until ~the next
+30-min slot or full hour, capture 017).
 
 ## External Sources & Competing Hypotheses
 
@@ -137,3 +138,5 @@ and whether modes are `0/5/6/7/8` (gist, KTX4) or `0x20/0x21` (MOA code).
 - 2026-12-13: Capture 014 → first HA writes (W1): mode `0`/`5` and mode + room setpoint confirmed by read-back and the app. Between 010/011 and 014 the counter was reset (A 52132 → 600, B 46256 → 55296) and the clock fell 10 min behind; cause unknown (new app 2.0.1 installed that day).
 - 2026-12-13: Capture 015 → new app 2.0.1 shows b8 decoded next to the raw frame; all 25 displayed fields match uint8/uint16 BE positions (hypothesis until a second screen with other values). Device: hardware 2, software 15.
 - 2026-12-13: Capture 016 → W2–W4: room/element setpoint and modes `6`/`7` verified. After a switch to a schedule mode b1/b2 keep the old target for a while (45.0 one second after, 24.0 at the next poll) → HA ignores out-of-range targets.
+- 2026-12-13: b8 bytes 28–29 = room target ×10 and 30–31 = element temperature ×10 (5 reads); the new app's labels for them are wrong. Byte 40 changes (`1f` → `27` …) — a counter, see 017.
+- 2026-12-13: Capture 017 → W3b: a room setpoint written in schedule mode is accepted but reverts to the program value within ~20 min (21:39 → by 22:01, block runs to 23:00); b8 byte 40 counts up ~every 5 min (not an override flag).

@@ -10,7 +10,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-003 | KTX 4 read decoding + raw diagnostics (read-only) — runs before SPEC-001 | ✅ Complete (2026-12-10) |
 | SPEC-004 | Stability and HA modernization | 📝 Not started |
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
-| SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | 🔄 In progress: step 1 done; step 2 code done (2026-12-13: climate on/off + setpoint, mode select, W3b test button) — waiting for deploy + owner checks W1–W4, W3b |
+| SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | 🔄 In progress: step 1 done; step 2 code done (2026-12-13: climate on/off + setpoint, mode select, W3b test button) ; W1–W4, W3b passed (W3b: schedule setpoint reverts within ~30 min, capture 017) — step 2b waits for the owner's decision |
 | SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (upload) after SPEC-007 |
 
 ## Known Facts About the Hardware
