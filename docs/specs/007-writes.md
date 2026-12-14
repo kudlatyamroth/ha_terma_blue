@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — steps 1–3b done; steps 1–4 done (2026-12-14); next step 5 (close)
+- **Status:** ✅ Complete (2026-12-14)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -159,10 +159,10 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 
 ## 6. Verification Plan
 
-- [ ] `just py-check`, `just test` (encoders, sequences on a fake client incl. mismatch and BLE
+- [x] `just py-check`, `just test` (271 tests; encoders, sequences on a fake client incl. mismatch and BLE
       error, entity → api mapping, clock tolerance)
 - [x] W1–W7 on the device
-- [ ] `KTX4_BLE.md` Writes table: each write `verified` after its owner check
+- [x] `KTX4_BLE.md` Writes table: each write `verified` after its owner check (modes `2`–`4`, `8` stay verified (app); `1` used in W5)
 
 ## 7. Step-by-Step Checklist
 
@@ -175,7 +175,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 - [x] **Step 3:** (2026-12-14, 256 tests; W5, W5b capture 018; read-only Timer preset) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
 - [x] **Step 3b:** (2026-12-14, 269 tests; W5c: read at 22:00:30, target `00 00`, status `wył. do 07:00`; W5d) `status` attribute + extra read at timer end / schedule change; Timer preset starts a timer from the timer settings; deploy; W5c, W5d.
 - [x] **Step 4:** (2026-12-14, 271 tests; W6, W7 capture 019; sync only when b5 was read, a failed sync logs a warning and keeps the poll) Reset Heating Counter button + clock sync; deploy; W6, W7.
-- [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
+- [x] **Step 5:** (2026-12-14) LESSONS + STATUS, close; unblocks SPEC-005 phase C.
 
 ## 8. Owner Decisions (2026-12-10)
 
@@ -191,6 +191,15 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 
 ## 9. Retro
 
-- **Obstacles:**
-- **Root cause & solution:**
-- **Entries added to `docs/LESSONS.md`:**
+- **Obstacles:** variant B for a schedule-mode setpoint failed (W3b); a stale target right after a
+  mode switch (W4); the Timer preset showed an empty name on the owner's card; poll tests started
+  writing once the poll synced the clock.
+- **Root cause & solution:** the heater re-applies the program at the next slot / hour → variant A
+  (reject, hide the slider); out-of-range targets are not shown; the card stores the preset list
+  when the feature is added → `timer` is always listed and starts a timer from settings; poll
+  tests pin HA time to the fake heater clock.
+- **Found on the way:** counter B = counter A at the last reset; b8 28–31 and 42–43 decoded; b6
+  byte 1 = timer length.
+- **Entries added to `docs/LESSONS.md`:** read-back after a mode switch (W4), schedule-mode
+  setpoint is a short override (W3b), fixed `preset_modes` for the tile card, a sudden counter
+  drop is a reset by another client.

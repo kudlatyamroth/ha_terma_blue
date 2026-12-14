@@ -10,8 +10,8 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-003 | KTX 4 read decoding + raw diagnostics (read-only) — runs before SPEC-001 | ✅ Complete (2026-12-10) |
 | SPEC-004 | Stability and HA modernization | 📝 Not started |
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
-| SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | 🔄 In progress: steps 1, 2, 2b done (2026-12-13: climate on/off + setpoint, mode select; W1–W4, W3b passed; schedule-mode setpoint rejected, the heater drops it within ~30 min, capture 017) ; step 3 done (2026-12-14: start_timer action, Stop Timer button, Timer preset; W5, W5b passed, capture 018) ; step 3b done (status attribute for the tile card, extra read at timer end / schedule change, Timer preset from timer settings; W5c, W5d passed) ; step 4 done (Reset Heating Counter, clock sync; W6, W7 passed, capture 019) — next step 5 (close) |
-| SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (upload) after SPEC-007 |
+| SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
+| SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (upload) unblocked by SPEC-007 |
 
 ## Known Facts About the Hardware
 
@@ -32,3 +32,4 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 - 2026-12-10: SPEC-003 closed and deployed (KTX 4 decoding, raw diagnostics).
 - 2026-12-10: SPEC-006 closed and deployed: full mode table, timer, clock, device class, heating time + energy (200 W default); app source accepted as protocol evidence.
 - 2026-12-10: SPEC-005 phase A closed and deployed: weekly schedule read (configurable interval, default 72 h, refresh button, stored cache), calendar, schedule sensors, rated power / interval as config entities.
+- 2026-12-14: SPEC-007 closed and deployed: climate on/off + setpoint, presets manual / schedule / timer, mode select, `start_timer` action + Stop Timer + timer settings, `status` attribute for the tile card with an extra read at timer end / schedule change, counter reset, clock sync in every poll; W1–W7 passed (captures 014–019). Setpoints are rejected in schedule modes (the heater drops them within ~30 min, 017).

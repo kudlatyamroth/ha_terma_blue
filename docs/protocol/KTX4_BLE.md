@@ -84,7 +84,7 @@ write), reads back b1–b3 plus every written characteristic and compares.
 | Element setpoint | b2 | same, 30–60: 45 → `00 00 01 c2` | bytes 2–3 = written | **verified** (W3, 016) |
 | Timer | b6 | `00 mm`, 1–240 min (a read has the minutes in byte 0) | byte 0 = minutes ±1 | **verified** (W5, W5b, 018) |
 | Heating counter reset | b4 | `00 00 00 00` | bytes 0–3 = 0 | **verified** (W6, 019) |
-| Clock | b5 | `[weekday 1–7, hour, minute]`, written when off by more than ±1 min | within ±1 min | verified (app) |
+| Clock | b5 | `[weekday 1–7, hour, minute]`, written when off by more than ±1 min | within ±1 min | **verified** (W7, 019) |
 
 | Sequence | Writes in order (app class) |
 | :--- | :--- |

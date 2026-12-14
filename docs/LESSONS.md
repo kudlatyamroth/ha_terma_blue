@@ -112,3 +112,13 @@ _(empty)_
   - *Symptom:* the heater accepted 25 °C in schedule room mode (read-back and app diagnostics showed 25), then went back to 24 °C ~20 min later although the block ran to 23:00 and nothing else wrote.
   - *Root Cause:* the firmware re-applies the program at the next 30-min slot or full hour (not distinguished yet, capture 017).
   - *Rule / Fix:* a read-back proves a write was accepted, not that it lasts; for anything that may be overridden, check a few polls later. HA rejects setpoints in schedule modes; use the timer for a temporary change.
+
+- **A tile card shows an empty preset when `preset_modes` changes later (2026-12-14, SPEC-007 step 3b)**
+  - *Symptom:* the "Timer" preset (listed only while a timer ran) showed an icon with no name on the owner's card.
+  - *Root Cause:* the card's preset feature stores the list of presets when it is added; a preset added later is unknown to it.
+  - *Rule / Fix:* keep `preset_modes` (and other option lists) constant; make every listed option do something instead of appearing only in some states.
+
+- **A sudden drop of the heating counter is a reset by another client (2026-12-14, capture 019)**
+  - *Symptom:* counter A fell from ~55296 to 600 and counter B changed between captures 011 and 014; it looked like a firmware glitch.
+  - *Root Cause:* a reset copies A into B and zeroes A; the new app (or a key hold) had reset it.
+  - *Rule / Fix:* before calling a value jump a glitch, check whether another field holds the old value; note which other clients (apps, keys) touched the device in between.
