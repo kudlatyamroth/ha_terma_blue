@@ -38,8 +38,58 @@ _GROUP = re.compile(r"([^\d]*)(.*)")
 _BLOCK = re.compile(rf"^(?:{_TIME}\s*[-–]\s*{_TIME}\s+)?(\d{{1,2}})\s*([gh]?)$")
 
 
+ERRORS = {
+    "time": (
+        "{where} {value}: only full or half hours, 0-24",
+        "{where} {value}: tylko pełne godziny lub połówki, 0-24",
+    ),
+    "day": (
+        "{where}: unknown day (pn wt sr cz pt sb nd / mo … su)",
+        "{where}: nieznany dzień (pn wt sr cz pt sb nd / mo … su)",
+    ),
+    "day_order": (
+        "{where}: a day range must go forward (Monday first)",
+        "{where}: zakres dni musi iść do przodu (od poniedziałku)",
+    ),
+    "heater": ("{where} {value}: heater 30-60 °C", "{where} {value}: grzałka 30-60 °C"),
+    "room": (
+        "{where} {value}: room 15-30 °C (heater: add g, e.g. 45g)",
+        "{where} {value}: pokój 15-30 °C (grzałka: dodaj g, np. 45g)",
+    ),
+    "empty": (
+        "empty schedule; write off (wył) for no heating at all",
+        "pusty harmonogram; wpisz wył, żeby wyłączyć cały tydzień",
+    ),
+    "twice": ("{where}: day {value} is listed twice", "{where}: dzień {value} wpisany dwa razy"),
+    "no_blocks": (
+        "{where}: no blocks (e.g. {where} 7-22 24)",
+        "{where}: brak godzin i temperatury (np. {where} 7-22 24)",
+    ),
+    "block": (
+        "{where} {value}: expected FROM-TO TEMP, e.g. 7-22 24",
+        "{where} {value}: oczekiwano OD-DO TEMP, np. 7-22 24",
+    ),
+    "backwards": (
+        "{where} {value}: start must be before end (split at midnight)",
+        "{where} {value}: początek musi być przed końcem (podziel o północy)",
+    ),
+    "overlap": ("{where} {value}: blocks overlap", "{where} {value}: bloki nachodzą na siebie"),
+}
+
+
 class ScheduleTextError(ValueError):
-    """The text is not a valid schedule; the message names the wrong part."""
+    """The text is not a valid schedule; the message names the wrong part (English by default)."""
+
+    def __init__(self, key: str, where: str = "", value: str = "") -> None:
+        """Keep the parts so the message can be given in the HA language."""
+        self.key, self.where, self.value = key, where, value
+        super().__init__(self.message("en"))
+
+    def message(self, language: str) -> str:
+        """The message in Polish or English."""
+        english, polish = ERRORS[self.key]
+        template = polish if _language(language) == "pl" else english
+        return template.format(where=self.where, value=self.value)
 
 
 def _language(language: str) -> str:
@@ -50,7 +100,7 @@ def _slot_index(value: str, where: str) -> int:
     hour_text, _, minute_text = value.partition(":")
     hour, minute = int(hour_text), int(minute_text or 0)
     if minute not in (0, SLOT_MINUTES) or hour > 24 or (hour == 24 and minute):
-        raise ScheduleTextError(f"{where} {value}: only full or half hours, 0-24")
+        raise ScheduleTextError("time", where, value)
     return hour * 2 + minute // SLOT_MINUTES
 
 
@@ -59,11 +109,11 @@ def _parse_days(text: str) -> list[int]:
     for item in text.split(","):
         first, _, last = item.partition("-")
         if first not in DAY_ALIASES or (last and last not in DAY_ALIASES):
-            raise ScheduleTextError(f"{item}: unknown day (pn wt sr cz pt sb nd / mo … su)")
+            raise ScheduleTextError("day", item)
         start = DAY_ALIASES[first]
         end = DAY_ALIASES[last] if last else start
         if end < start:
-            raise ScheduleTextError(f"{item}: a day range must go forward (Monday first)")
+            raise ScheduleTextError("day_order", item)
         days.extend(range(start, end + 1))
     return days
 
@@ -72,10 +122,10 @@ def _parse_slot(temperature: str, suffix: str, where: str) -> Slot:
     value = int(temperature)
     if suffix:
         if value not in HEATER_RANGE:
-            raise ScheduleTextError(f"{where} {temperature}{suffix}: heater 30-60 °C")
+            raise ScheduleTextError("heater", where, temperature + suffix)
         return Slot(Target.HEATER, value)
     if value not in ROOM_RANGE:
-        raise ScheduleTextError(f"{where} {temperature}: room 15-30 °C (heater: add g, e.g. 45g)")
+        raise ScheduleTextError("room", where, temperature)
     return Slot(Target.ROOM, value)
 
 
@@ -83,7 +133,7 @@ def parse_schedule(text: str) -> Days:
     """Parse the whole week; days not listed are off. `off` / `wył` = an empty week."""
     text = text.strip().lower()
     if not text:
-        raise ScheduleTextError("empty schedule; write off (wył) for no heating at all")
+        raise ScheduleTextError("empty")
     week = [[OFF] * SLOTS_PER_DAY for _ in range(DAYS_IN_WEEK)]
     if text in OFF_WORDS:
         return tuple(tuple(day) for day in week)
@@ -96,26 +146,24 @@ def parse_schedule(text: str) -> Days:
         days = _parse_days(days_text)
         if repeated := seen.intersection(days):
             name = DAY_NAMES["pl"][min(repeated)]
-            raise ScheduleTextError(f"{days_text}: day {name} is listed twice")
+            raise ScheduleTextError("twice", days_text, name)
         seen.update(days)
         if not blocks_text.strip():
-            raise ScheduleTextError(f"{days_text}: no blocks (e.g. {days_text} 7-22 24)")
+            raise ScheduleTextError("no_blocks", days_text)
         slots = [OFF] * SLOTS_PER_DAY
         for block in (b.strip() for b in blocks_text.split(",")):
             match = _BLOCK.match(block)
             if match is None:
-                raise ScheduleTextError(f"{days_text} {block}: expected FROM-TO TEMP, e.g. 7-22 24")
+                raise ScheduleTextError("block", days_text, block)
             start_text, end_text, temperature, suffix = match.groups()
             where = days_text
             start = _slot_index(start_text, where) if start_text else 0
             end = _slot_index(end_text, where) if end_text else SLOTS_PER_DAY
             if start >= end:
-                raise ScheduleTextError(
-                    f"{where} {block}: start must be before end (split at midnight)"
-                )
+                raise ScheduleTextError("backwards", where, block)
             slot = _parse_slot(temperature, suffix, where)
             if any(s is not OFF for s in slots[start:end]):
-                raise ScheduleTextError(f"{where} {block}: blocks overlap")
+                raise ScheduleTextError("overlap", where, block)
             slots[start:end] = [slot] * (end - start)
         for day in days:
             week[day] = list(slots)

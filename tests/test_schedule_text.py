@@ -100,3 +100,10 @@ def test_payload_has_padding() -> None:
     payload = encode_payload(parse_schedule("nd 45g"))
     assert len(payload) == PAYLOAD_LENGTH
     assert payload[6 * 48 :] == bytes([0x80 | 45]) * 48 + bytes(4)
+
+
+def test_errors_in_polish() -> None:
+    with pytest.raises(ScheduleTextError) as err:
+        parse_schedule("pn 7:15-22 24")
+    assert err.value.message("pl") == "pn 7:15: tylko pełne godziny lub połówki, 0-24"
+    assert err.value.message("en") == str(err.value) == "pn 7:15: only full or half hours, 0-24"

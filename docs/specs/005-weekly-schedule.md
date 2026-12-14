@@ -193,6 +193,7 @@ Replaces the earlier `set_schedule` action draft: a text is easier to read and e
       client (happy path, packet re-request, too many retries, timeout, mismatch).
 - [x] **Phase C3:** (2026-12-15, 297 tests; attribute `text` holds the full line when the state is cut; a failed upload forces a schedule read at the next poll; S4 upload + read-back passed, capture 020) text entity + `program` attribute, calendar removed; deploy; S4.
 - [x] **Phase C close:** retro, LESSONS, STATUS (2026-12-15).
+- [x] **Follow-up:** parse errors in the HA language (PL / EN), 298 tests; owner saw the Polish message (2026-12-15).
 
 ## 8. Retro
 
@@ -218,8 +219,7 @@ Phase C (2026-12-15):
   (C1) is tested without HA, the upload (C2) against a fake heater that asks for packets like
   the app expects. Every upload is read back in full (34 frames), which the app never does; S4
   passed the first time.
-- **Left open:** re-requested or aborted packets are only tested against the fake; parse errors
-  are in English; the 255-character limit of HA text entities (the `text` / `program`
+- **Left open:** re-requested or aborted packets are only tested against the fake; the 255-character limit of HA text entities (the `text` / `program`
   attributes hold the full program).
 - **Entries added to `docs/LESSONS.md`:** a read-back of the whole payload turns an upload
   protocol known only from the app into a verified one on the first try.

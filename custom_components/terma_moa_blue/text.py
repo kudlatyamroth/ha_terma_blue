@@ -64,7 +64,12 @@ class TermaScheduleText(TermaEntity, TextEntity):
         try:
             days = parse_schedule(value)
         except ScheduleTextError as err:
-            raise ServiceValidationError(f"Schedule not changed: {err}") from err
+            prefix = (
+                "Harmonogram nie zmieniony"
+                if self._language().startswith("pl")
+                else "Schedule not changed"
+            )
+            raise ServiceValidationError(f"{prefix}: {err.message(self._language())}") from err
         week = self.coordinator.device.schedule
         if week is not None and week.days == days:
             return
