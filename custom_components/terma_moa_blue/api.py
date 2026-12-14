@@ -471,6 +471,9 @@ class TermaMoaBlueDevice:
         chars += [w.char for w in writes if w.char not in chars]
         back = {char: bytes(await client.read_gatt_char(char)) for char in chars}
         self._decode(back[CHAR_ROOM_TEMP], back[CHAR_ELEMENT_TEMP], back[CHAR_MODE])
+        if CHAR_TIMER in back:  # the card shows the timer end right after a start
+            raw = {RAW_TIMER: back[CHAR_TIMER]}
+            self._timer_minutes = self._try_decode(raw, RAW_TIMER, decode_timer)
 
         failed = []
         for write in writes:

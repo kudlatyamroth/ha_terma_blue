@@ -59,6 +59,15 @@
       "operating_mode": {
         "name": "Tryb pracy"
       }
+    },
+    "select": {
+      "after_timer": {
+        "name": "Po timerze",
+        "state": {
+          "return_to_previous": "Powrót do poprzedniego trybu",
+          "turn_off": "Wyłącz"
+        }
+      }
     }
   },
   "options": {

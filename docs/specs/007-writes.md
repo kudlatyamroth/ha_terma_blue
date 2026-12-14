@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — steps 1, 2, 2b done (2026-12-13); steps 1–3 done (2026-12-14); next step 4
+- **Status:** In progress — steps 1, 2, 2b, 3 done; step 3b code done, waiting for W5c (2026-12-14)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -88,7 +88,21 @@ the countdown may tick); b4 bytes 0–3 = 0; b5 = written value (±1 min).
     "Preset modes" feature switches the mode of this kind. Current preset: `manual` / `schedule`
     when that mode of this kind runs, none otherwise (off, timer, the other kind, errors).
     `manual` → mode + setpoint like Heat; `schedule` → mode only; the running preset writes nothing.
-    While a timer of this kind runs, a read-only `timer` preset is listed and shown (owner, W5).
+    Preset `timer` (always listed: the card stores the preset list when the feature is added)
+    starts a timer of this kind with the timer settings; shown while a timer of this kind runs.
+  - **Timer settings (owner request 2026-12-14, step 3b)** on the device page (Configuration):
+    numbers "Timer Duration" (1–240 min, default 60), "Timer Room Temperature" (15–30, 22),
+    "Timer Heater Temperature" (30–60, 45), select "After Timer" (return_to_previous default |
+    turn_off). Kept with restore state (not in the options form). `start_timer` fields are
+    optional and default to them.
+  - **Attribute `status` (owner request 2026-12-14, step 3b)** for a tile card's `state_content`:
+    `24 °C do 22:00`, `wył. do 07:00`, `22 °C, wyłączy o 20:31` / `…, powrót o 20:31`, `45 °C`,
+    `Wyłączony`; no mode name, the preset shows it (shortened for phones, owner) (Polish if HA's language is Polish, else
+    English). Schedule value and change time from the cached schedule; timer end = read time +
+    b6 minutes (±1 min, earlier estimate kept). No mm:ss countdown (a state per second would fill
+    the recorder; b6 has whole minutes).
+  - **Extra read** 15 s after the timer end and 30 s after a schedule change, so the card follows
+    without waiting for the next poll.
 - **Select "Mode"**: `off`, `manual_room`, `manual_heater`, `schedule_room`, `schedule_heater`;
   shows timer / antifreeze / error modes as read-only current state (option list shows them only
   while active). Selecting writes the mode only (the heater keeps its stored setpoint).
@@ -136,6 +150,8 @@ A failed or mismatched write raises `HomeAssistantError` ("Heater did not confir
 | W4 ✅ | 2 | Mode select → schedule room | app: schedule mode, program unchanged |
 | W5 ✅ | 3 | from manual heater 45 °C: `start_timer` 5 min room 22 °C, turn off; Stop Timer | app shows the timer; after Stop: manual heater 45 °C again |
 | W5b ✅ | 3 | `start_timer` 2 min, let it end by itself | heater off at the end (turn-off timer) |
+| W5c (timer ✅; schedule change pending) | 3b | tile card with `state_content: status`; schedule mode, then `start_timer` 2 min turn off | card shows `24 °C do …`, then `22 °C, wyłączy o HH:MM`, and `Wyłączony` ~15 s after the end without waiting for a poll |
+| W5d ✅ | 3b | device page: Timer Duration 2, Timer Room Temperature 22, After Timer = Turn off; room card preset Timer | timer room 22 °C 2 min starts, card shows Timer with its name; heater off at the end |
 | W6 | 4 | Reset Heating Counter (only if you accept losing the current count) | Heating Time → 0 |
 | W7 | 4 | nothing (clock sync runs by itself) | log line only if the clock was off; clock still matches |
 
@@ -157,6 +173,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 - [x] **Step 2b:** (2026-12-13, 243 tests) variant A: W3b test button removed, schedule-mode setpoint
       stays rejected with a clearer message; the climate hides its slider in schedule modes; climate presets manual / schedule (owner).
 - [x] **Step 3:** (2026-12-14, 256 tests; W5, W5b capture 018; read-only Timer preset) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
+- [ ] **Step 3b:** (code 2026-12-14, 269 tests) `status` attribute + extra read at timer end / schedule change; Timer preset starts a timer from the timer settings; deploy; W5c, W5d.
 - [ ] **Step 4:** Reset Heating Counter button + clock sync; deploy; W6, W7.
 - [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
 

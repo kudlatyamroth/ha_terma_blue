@@ -41,6 +41,12 @@ MIN_SCHEDULE_INTERVAL = 0
 MAX_SCHEDULE_INTERVAL = 336
 SCHEDULE_RETRY_DELAY = 3600  # seconds after a failed schedule read
 
+# Timer settings on the device page, used by the Timer preset and as start_timer defaults.
+DEFAULT_TIMER_MINUTES = 60
+DEFAULT_TIMER_ROOM_TEMP = 22
+DEFAULT_TIMER_ELEMENT_TEMP = 45
+MAX_TIMER_MINUTES = 240
+
 # Setpoint ranges, same as the BlueLine app (owner 2026-12-10, APP_ANALYSIS.md).
 MIN_ROOM_TEMP = 15
 MAX_ROOM_TEMP = 30

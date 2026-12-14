@@ -36,7 +36,15 @@ class FakeCoordinator(SimpleNamespace):
     def __init__(self, state: str) -> None:
         device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
         device._decode(*(bytes.fromhex(h) for h in STATES[state]))
-        super().__init__(device=device, writes=[], timer_end=None)
+        super().__init__(
+            device=device,
+            writes=[],
+            timer_end=None,
+            timer_minutes=60,
+            timer_room_temp=22,
+            timer_element_temp=45,
+            timer_turn_off=False,
+        )
 
     async def async_write(self, write: Any, *args: Any, **kwargs: Any) -> None:
         self.writes.append((write.__name__, args, kwargs))
@@ -185,7 +193,7 @@ def test_coordinator_updates_listeners_after_a_confirmed_write() -> None:
     asyncio.run(
         TermaMoaBlueCoordinator.async_write(cast(TermaMoaBlueCoordinator, fake), ok, KtxMode.OFF)
     )
-    assert calls == ["write OFF", "listeners"]
+    assert calls == ["write OFF", "track", "listeners"]
 
 
 def test_stale_mirrored_target_after_switch_to_schedule_is_not_a_setpoint() -> None:
@@ -235,7 +243,7 @@ def test_last_element_setpoint_restored_after_restart(saved: object, expected: i
 def test_preset_follows_mode_of_this_kind(state: str, room: bool, preset: str | None) -> None:
     climate = _climate(_coordinator(state), room=room)
     assert climate.preset_mode == preset
-    assert (preset == "timer") == ("timer" in (climate.preset_modes or []))
+    assert climate.preset_modes == ["manual", "schedule", "timer"]
     assert climate.supported_features & ClimateEntityFeature.PRESET_MODE
 
 
@@ -249,8 +257,12 @@ def test_preset_writes() -> None:
         ("set_mode", (KtxMode.SCHEDULE_ROOM,), {}),
         ("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, 30), {}),
     ]
-    with pytest.raises(ServiceValidationError, match="start_timer action"):
-        asyncio.run(room.async_set_preset_mode("timer"))
+    asyncio.run(room.async_set_preset_mode("timer"))  # settings from the device page
+    assert coordinator.writes[-1] == (
+        "coordinator.start_timer",
+        (60, 22, False),
+        {"turn_off": False},
+    )
     with pytest.raises(ServiceValidationError, match="Unknown preset"):
         asyncio.run(room.async_set_preset_mode("eco"))
 
@@ -324,3 +336,10 @@ def test_stop_timer_without_a_timer_is_rejected() -> None:
     with pytest.raises(ServiceValidationError, match="No timer"):
         asyncio.run(coordinator.stop())
     assert coordinator.writes == []
+
+
+def test_start_timer_action_defaults_from_settings() -> None:
+    coordinator = _coordinator("manual_room")
+    coordinator.timer_turn_off = True
+    asyncio.run(_climate(coordinator, room=False).async_start_timer(minutes=15))
+    assert coordinator.writes == [("coordinator.start_timer", (15, 45, True), {"turn_off": True})]

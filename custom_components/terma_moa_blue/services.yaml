@@ -5,7 +5,7 @@ start_timer:
       domain: climate
   fields:
     minutes:
-      required: true
+      required: false
       example: 60
       selector:
         number:
@@ -13,7 +13,7 @@ start_timer:
           max: 240
           unit_of_measurement: min
     temperature:
-      required: true
+      required: false
       example: 25
       selector:
         number:
@@ -22,8 +22,7 @@ start_timer:
           step: 1
           unit_of_measurement: °C
     at_end:
-      required: true
-      default: return_to_previous
+      required: false
       selector:
         select:
           translation_key: at_end

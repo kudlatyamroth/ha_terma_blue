@@ -5,9 +5,14 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from homeassistant.components.number import NumberEntity, NumberEntityDescription, NumberMode
+from homeassistant.components.number import (
+    NumberEntity,
+    NumberEntityDescription,
+    NumberMode,
+    RestoreNumber,
+)
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import EntityCategory, UnitOfPower, UnitOfTime
+from homeassistant.const import EntityCategory, UnitOfPower, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -17,9 +22,14 @@ from .const import (
     DEFAULT_RATED_POWER,
     DEFAULT_SCHEDULE_INTERVAL,
     DOMAIN,
+    MAX_ELEMENT_TEMP,
     MAX_RATED_POWER,
+    MAX_ROOM_TEMP,
     MAX_SCHEDULE_INTERVAL,
+    MAX_TIMER_MINUTES,
+    MIN_ELEMENT_TEMP,
     MIN_RATED_POWER,
+    MIN_ROOM_TEMP,
     MIN_SCHEDULE_INTERVAL,
 )
 from .coordinator import TermaMoaBlueCoordinator
@@ -68,6 +78,38 @@ OPTIONS: tuple[TermaOptionDescription, ...] = (
 )
 
 
+# Timer settings: kept by the entity itself (restore state); key = coordinator attribute.
+TIMER_SETTINGS: tuple[NumberEntityDescription, ...] = (
+    NumberEntityDescription(
+        key="timer_minutes",
+        name="Timer Duration",
+        icon="mdi:timer-cog-outline",
+        native_min_value=1,
+        native_max_value=MAX_TIMER_MINUTES,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+    ),
+    NumberEntityDescription(
+        key="timer_room_temp",
+        name="Timer Room Temperature",
+        icon="mdi:home-thermometer-outline",
+        native_min_value=MIN_ROOM_TEMP,
+        native_max_value=MAX_ROOM_TEMP,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    ),
+    NumberEntityDescription(
+        key="timer_element_temp",
+        name="Timer Heater Temperature",
+        icon="mdi:radiator",
+        native_min_value=MIN_ELEMENT_TEMP,
+        native_max_value=MAX_ELEMENT_TEMP,
+        native_step=1,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+    ),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -75,7 +117,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up the option numbers."""
     coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(TermaOptionNumber(coordinator, entry, d) for d in OPTIONS)
+    async_add_entities(
+        [
+            *(TermaOptionNumber(coordinator, entry, d) for d in OPTIONS),
+            *(TermaTimerNumber(coordinator, d) for d in TIMER_SETTINGS),
+        ]
+    )
 
 
 class TermaOptionNumber(TermaEntity, NumberEntity):
@@ -108,3 +155,39 @@ class TermaOptionNumber(TermaEntity, NumberEntity):
         )
         self._option.apply(self.coordinator, number)
         self.coordinator.async_update_listeners()
+
+
+class TermaTimerNumber(TermaEntity, RestoreNumber):
+    """Timer setting for the Timer preset and start_timer defaults; survives a restart."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_mode = NumberMode.BOX
+
+    def __init__(
+        self, coordinator: TermaMoaBlueCoordinator, description: NumberEntityDescription
+    ) -> None:
+        """Initialize the number."""
+        super().__init__(coordinator, description.key)
+        self.entity_description = description
+        self._key = description.key
+        self._update_attrs()
+
+    def _update_attrs(self) -> None:
+        self._attr_native_value = getattr(self.coordinator, self._key)
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last value into the coordinator."""
+        await super().async_added_to_hass()
+        last = await self.async_get_last_number_data()
+        if last is not None and last.native_value is not None:
+            self._store(last.native_value)
+
+    def _store(self, value: float) -> None:
+        if self.min_value <= value <= self.max_value:
+            setattr(self.coordinator, self._key, int(value))
+            self._update_attrs()
+
+    async def async_set_native_value(self, value: float) -> None:
+        """Keep the new value."""
+        self._store(value)
+        self.async_write_ha_state()

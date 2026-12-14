@@ -9,15 +9,24 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from bleak.backends.device import BLEDevice
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from .api import TermaMoaBlueDevice
-from .const import DOMAIN, SCHEDULE_RETRY_DELAY, UPDATE_INTERVAL
+from .const import (
+    DEFAULT_TIMER_ELEMENT_TEMP,
+    DEFAULT_TIMER_MINUTES,
+    DEFAULT_TIMER_ROOM_TEMP,
+    DOMAIN,
+    SCHEDULE_RETRY_DELAY,
+    UPDATE_INTERVAL,
+)
 from .protocol import ELEMENT_MODES, MANUAL_MODES, SETTABLE_MODES, TIMER_MODES, KtxMode
+from .status import next_refresh
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -91,6 +100,13 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
             hass, STORAGE_VERSION, f"{DOMAIN}.timer.{entry_id}"
         )
         self.timer_previous: TimerPrevious | None = None
+        self.timer_end: datetime | None = None  # estimated from b6 minutes (±1 min)
+        self._unsub_wakeup: CALLBACK_TYPE | None = None
+        # Timer settings (number / select entities restore them on start)
+        self.timer_minutes = DEFAULT_TIMER_MINUTES
+        self.timer_room_temp = DEFAULT_TIMER_ROOM_TEMP
+        self.timer_element_temp = DEFAULT_TIMER_ELEMENT_TEMP
+        self.timer_turn_off = False
 
     def set_schedule_interval(self, hours: int) -> None:
         """Hours between schedule reads; 0 = only with the button (checked at the next poll)."""
@@ -142,7 +158,31 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
         except HomeAssistantError:
             await self.async_request_refresh()
             raise
+        self._track_timer_and_schedule()
         self.async_update_listeners()
+
+    def _track_timer_and_schedule(self) -> None:
+        """Update the timer end and plan a read right after the timer end / schedule change."""
+        now = dt_util.now()
+        remaining = self.device.timer_remaining
+        if remaining is None:
+            self.timer_end = None
+        else:
+            estimate = now + timedelta(minutes=remaining)
+            # b6 counts whole minutes: keep the earlier estimate while it still fits
+            old = self.timer_end
+            if old is None or old <= now or abs(estimate - old) > timedelta(minutes=1):
+                self.timer_end = estimate
+        if self._unsub_wakeup is not None:
+            self._unsub_wakeup()
+            self._unsub_wakeup = None
+        wake = next_refresh(self.device.mode, self.timer_end, self.device.schedule, now)
+        if wake is not None:
+            self._unsub_wakeup = async_track_point_in_time(self.hass, self._async_wakeup, wake)
+
+    async def _async_wakeup(self, _now: datetime) -> None:
+        self._unsub_wakeup = None
+        await self.async_request_refresh()
 
     async def async_load_timer(self) -> None:
         """Load the mode stored before a timer started from HA."""
@@ -210,6 +250,7 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
         mode = self.device.mode
         if self.timer_previous is not None and mode is not None and mode not in TIMER_MODES:
             await self._async_save_timer(None)  # the timer ended (or was stopped elsewhere)
+        self._track_timer_and_schedule()
 
         if not read_schedule:
             return
@@ -224,3 +265,6 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
     async def async_shutdown(self) -> None:
         """Shutdown the coordinator."""
         # No persistent connection to close
+        if self._unsub_wakeup is not None:
+            self._unsub_wakeup()
+            self._unsub_wakeup = None

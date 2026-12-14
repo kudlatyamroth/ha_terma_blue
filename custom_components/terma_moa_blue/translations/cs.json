@@ -59,6 +59,15 @@
       "operating_mode": {
         "name": "Provozní režim"
       }
+    },
+    "select": {
+      "after_timer": {
+        "name": "Po časovači",
+        "state": {
+          "return_to_previous": "Návrat do předchozího režimu",
+          "turn_off": "Vypnout"
+        }
+      }
     }
   }
 }

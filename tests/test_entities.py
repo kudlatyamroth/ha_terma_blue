@@ -43,7 +43,7 @@ def _coordinator(capture: str) -> TermaMoaBlueCoordinator:
     device.raw = {"room": room, "element": element, "mode": mode, **EXTRA}
     device._decode(room, element, mode)
     device._decode_extra(device.raw)
-    return cast(TermaMoaBlueCoordinator, SimpleNamespace(device=device))
+    return cast(TermaMoaBlueCoordinator, SimpleNamespace(device=device, timer_end=None))
 
 
 def _sensor_values(capture: str) -> dict[str, object]:
@@ -74,7 +74,11 @@ def test_room_climate_values_capture_003() -> None:
     assert climate.native_current_temperature == 23.9
     assert climate.native_target_temperature == 30.0
     assert climate.hvac_action is HVACAction.HEATING
-    assert climate.extra_state_attributes == {"ktx_mode": "manual_room", "last_setpoint": 30}
+    assert climate.extra_state_attributes == {
+        "ktx_mode": "manual_room",
+        "last_setpoint": 30,
+        "status": "30 °C",
+    }
 
 
 def test_sensors_capture_004_off() -> None:

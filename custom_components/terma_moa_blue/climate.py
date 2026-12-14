@@ -23,8 +23,8 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
 from .coordinator import TermaMoaBlueCoordinator
 from .entity import TermaEntity
-from .status import status_text
 from .protocol import ELEMENT_MODES, ROOM_MODES, SCHEDULE_MODES, TIMER_MODES, KtxMode
+from .status import status_text
 
 
 async def async_setup_entry(
@@ -43,11 +43,11 @@ async def async_setup_entry(
     entity_platform.async_get_current_platform().async_register_entity_service(
         SERVICE_START_TIMER,
         {
-            probatio.Required("minutes"): probatio.All(
+            probatio.Optional("minutes"): probatio.All(
                 probatio.Coerce(int), probatio.Range(min=1, max=240)
             ),
-            probatio.Required("temperature"): probatio.Coerce(float),
-            probatio.Required("at_end"): probatio.In(list(AT_END_TURN_OFF)),
+            probatio.Optional("temperature"): probatio.Coerce(float),
+            probatio.Optional("at_end"): probatio.In(list(AT_END_TURN_OFF)),
         },
         "async_start_timer",
     )
@@ -58,7 +58,7 @@ ON_OFF = (
 )
 PRESET_MANUAL = "manual"
 PRESET_SCHEDULE = "schedule"
-PRESET_TIMER = "timer"  # read-only, listed only while a timer of this kind runs
+PRESET_TIMER = "timer"  # starts a timer with the settings from the device page
 
 
 def whole_degrees(temperature: float) -> int:
@@ -97,6 +97,7 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         self._own_modes = ROOM_MODES if use_room_temp else ELEMENT_MODES
         self._last_setpoint: int | None = None  # seen while a mode of this kind ran
         self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
+        self._attr_preset_modes = [PRESET_MANUAL, PRESET_SCHEDULE, PRESET_TIMER]
         if use_room_temp:
             self._attr_name = "Room Temperature"
             self._attr_min_temp, self._attr_max_temp = MIN_ROOM_TEMP, MAX_ROOM_TEMP
@@ -132,9 +133,6 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
             self._attr_preset_mode = PRESET_TIMER
         else:
             self._attr_preset_mode = None
-        self._attr_preset_modes = [PRESET_MANUAL, PRESET_SCHEDULE]
-        if self._attr_preset_mode == PRESET_TIMER:
-            self._attr_preset_modes.append(PRESET_TIMER)
         # No slider in schedule modes: the heater drops such a setpoint (capture 017).
         settable = active and mode not in SCHEDULE_MODES
         self._attr_supported_features = (
@@ -213,19 +211,34 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         elif preset_mode == PRESET_SCHEDULE:
             await self.coordinator.async_write(device.set_mode, self._schedule_mode)
         elif preset_mode == PRESET_TIMER:
-            raise ServiceValidationError("Start a timer with the start_timer action")
+            await self.async_start_timer()
         else:
             raise ServiceValidationError(f"Unknown preset {preset_mode}")
 
-    async def async_start_timer(self, minutes: int, temperature: float, at_end: str) -> None:
-        """Action start_timer: a timer of this kind (room / element), see SPEC-007."""
+    async def async_start_timer(
+        self,
+        minutes: int | None = None,
+        temperature: float | None = None,
+        at_end: str | None = None,
+    ) -> None:
+        """Timer of this kind (room / element); missing values come from the timer settings."""
+        coordinator = self.coordinator
+        if minutes is None:
+            minutes = coordinator.timer_minutes
+        if temperature is None:
+            temperature = (
+                coordinator.timer_room_temp
+                if self._use_room_temp
+                else coordinator.timer_element_temp
+            )
+        turn_off = coordinator.timer_turn_off if at_end is None else AT_END_TURN_OFF[at_end]
         celsius = whole_degrees(temperature)
         if not self._attr_min_temp <= celsius <= self._attr_max_temp:
             raise ServiceValidationError(
                 f"Temperature must be {self._attr_min_temp:g}–{self._attr_max_temp:g} °C"
             )
-        await self.coordinator.async_start_timer(
-            minutes, celsius, not self._use_room_temp, turn_off=AT_END_TURN_OFF[at_end]
+        await coordinator.async_start_timer(
+            minutes, celsius, not self._use_room_temp, turn_off=turn_off
         )
 
     async def async_set_hvac_mode(self, hvac_mode: HVACMode) -> None:

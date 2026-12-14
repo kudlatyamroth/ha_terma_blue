@@ -59,6 +59,15 @@
       "operating_mode": {
         "name": "Operating Mode"
       }
+    },
+    "select": {
+      "after_timer": {
+        "name": "After Timer",
+        "state": {
+          "return_to_previous": "Return to the previous mode",
+          "turn_off": "Turn off"
+        }
+      }
     }
   },
   "options": {
