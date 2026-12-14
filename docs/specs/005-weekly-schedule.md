@@ -1,6 +1,6 @@
 # SPEC-005: Weekly schedule (read, show, write)
 
-- **Status:** ✅ Phase A complete (2026-12-10); phase C draft (after SPEC-007)
+- **Status:** ✅ Phase A complete (2026-12-10); phase C in progress: C1, C2 done (2026-12-14)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md` (schedule section), SPEC-006 (done), SPEC-007 (writes)
@@ -131,26 +131,44 @@ options form shows the same value) and applies it to the running coordinator at 
 can lag a block boundary by up to one poll. The calendar entity switches exactly at block
 boundaries (HA schedules its own state updates).
 
-### Action `set_schedule` (phase C, after SPEC-007)
-```yaml
-action: terma_moa_blue.set_schedule
-target: {device_id: …}
-data:
-  early_start: 0
-  days:
-    monday:   [{from: "06:00", to: "08:00", target: room, temperature: 24},
-               {from: "18:00", to: "22:00", target: room, temperature: 22}]
-    tuesday:  …           # missing day = off all day
-```
-Times on 30-min boundaries; room 15–30, heater 30–60. Write = notifications on `d973f2e1`, packets
-to `d973f2e2` as the device asks for them, then b7; read back and compare.
+### Phase C: schedule as a text field (owner decisions 2026-12-14)
+Replaces the earlier `set_schedule` action draft: a text is easier to read and edit than YAML.
+
+- **Entity:** `text` "Schedule" on the device page. Its state is the program in the heater, written
+  after every schedule read (same format as the input). Setting it parses, validates, uploads,
+  reads back and compares. HA limits a state to 255 characters and one line.
+- **Format** (whole week; anything not listed is off):
+  `pn-pt 7-22 24; sb-nd 7-23 24` or `mo-fr 6:30-8 22, 18-22 24; sa,su 45g`
+  - groups split by `;`: `<days> <block>[, <block>…]`; days `pn wt sr śr cz pt sb so nd` or
+    `mo tu we th fr sa su` (case-insensitive), as a range `pn-pt` or a list `pn,sr`;
+  - block `FROM-TO TEMP`: times `7`, `7:30`, `07:00`; only `:00` / `:30`; `24` = midnight;
+    a block without times (`sb 45g`) = the whole day;
+  - `TEMP`: number = room (15–30), suffix `g` / `h` = heater (30–60), e.g. `45g`;
+  - output: HA language (pl days if Polish, else en), shortest form (`7`, `6:30`), days with the
+    same blocks grouped, ranges for consecutive days.
+- **Errors:** nothing is uploaded; `ServiceValidationError` naming the part, e.g.
+  `wt 22:15: only full or half hours`, `pn: blocks overlap`, `sb: room 15–30 °C`; text over 255
+  characters cannot be entered (HA), the formatter never produces more for valid programs it read
+  (if it would, the state shows `too long, see the log` and the attribute keeps the full text).
+- **Attribute `program`:** one line per day group, e.g. `pn-pt  7:00–22:00  pokój 24 °C`, for a
+  Markdown card.
+- **Upload** (app `WriteSchedule`, `verified (app)`): enable notifications on `d973f2e1`, write
+  packet 1 (`55 1 22 <10 slots> crc`) to `d973f2e2`; on each notification send packet
+  `notification[1]` (max 5 per packet); done when notification bytes 1 and 2 are `00`; timeout
+  30 s. Then b7 ← the current early start (unchanged). Then read the schedule back (34 reads) and
+  compare with what was sent; a mismatch raises "Heater did not confirm the schedule".
+- **Safety:** the previous program is logged (info, in the text format) before every upload;
+  error modes block the upload like other writes; the upload runs in one connection under the
+  global lock.
+- **Calendar entity removed** (owner: hard to read); sensors "Schedule target now" / "Schedule
+  next change" and the `status` attribute stay.
 
 ## 5. Owner Checks
 
 | # | When | Do | Record |
 | :--- | :--- | :--- | :--- |
 | S1 | after phase A deploy | compare the HA calendar with the program in the app (one or two days are enough) | only if they differ: screenshot of the app day + the debug log lines with the frames |
-| S4 | phase C | upload a schedule from HA, open the app | the app shows the same program |
+| S4 | phase C | change one block in the Schedule field (e.g. `sb-nd 7-23 24` → `8-23`), open the app; then set it back | the app shows the new block; after setting back the program is as before |
 
 ## 6. Verification Plan
 
@@ -168,7 +186,11 @@ to `d973f2e2` as the device asks for them, then b7; read back and compare.
       entities "Rated power" and "Schedule refresh interval" on the device page (owner request
       2026-12-10); deploy; S1 on the calendar view.
 - [x] **Phase A close:** LESSONS + STATUS (2026-12-10; phase C stays open until after SPEC-007).
-- [ ] **Phase C:** `set_schedule` action with read-back; S4.
+- [x] **Phase C1:** (2026-12-14, 290 tests; `encode_slot` / `encode_payload` in `schedule.py`; empty text is an error, `off` / `wył` = empty week; days split from blocks at the first digit, so `pn, sr 7-22 24` works) `schedule_text.py` (pure): parse + format + errors, tests (PL/EN, ranges,
+      lists, half hours, whole day, heater, overlaps, round trip with capture 012).
+- [x] **Phase C2:** (2026-12-14, 296 tests; needs a schedule read first; b7 ← cached early start; a BLE error retries the whole upload via the connection retry) `api.write_schedule()` (notifications, packets, b7, read-back) with a fake
+      client (happy path, packet re-request, too many retries, timeout, mismatch).
+- [ ] **Phase C3:** text entity + `program` attribute, calendar removed; deploy; S4.
 
 ## 8. Retro
 

@@ -11,7 +11,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-004 | Stability and HA modernization | 📝 Not started |
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
-| SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (upload) unblocked by SPEC-007 |
+| SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (schedule as a text field, upload) in progress: C1 parser/formatter, C2 upload with read-back done (2026-12-14) |
 
 ## Known Facts About the Hardware
 

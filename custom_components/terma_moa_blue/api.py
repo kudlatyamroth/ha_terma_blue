@@ -7,6 +7,7 @@ BlueLine app (SPEC-007); every write is read back, compared and logged in hex.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -62,10 +63,16 @@ from .protocol import (
     timer_mode,
 )
 from .schedule import (
+    DAYS_IN_WEEK,
     PACKET_COUNT,
+    SLOT_BYTES_PER_PACKET,
+    SLOTS_PER_DAY,
     ScheduleError,
+    Slot,
     WeekSchedule,
     decode_week,
+    encode_frame,
+    encode_payload,
     frame_problem,
     frame_slots,
     read_request,
@@ -83,6 +90,11 @@ RETRY_DELAY = 3.0
 
 # Errors that mean "the BLE link failed, try again". Anything else is a bug and propagates.
 BLE_ERRORS = (BleakError, TimeoutError, OSError)
+
+# Schedule upload (app WriteSchedule): the heater asks for packets by notification.
+SCHEDULE_UPLOAD_TIMEOUT = 30.0
+MAX_PACKET_REQUESTS = 5  # the app gives up when one packet is asked for more often
+SCHEDULE_SLOTS = DAYS_IN_WEEK * SLOTS_PER_DAY  # compared on read-back (padding left out)
 
 # The app waits 1 s after a mode write before reading back (SetMode); we wait after every sequence.
 WRITE_SETTLE_DELAY = 1.0
@@ -546,6 +558,71 @@ class TermaMoaBlueDevice:
                 _timer_write(minutes),
             ]
         )
+
+    async def write_schedule(self, days: tuple[tuple[Slot, ...], ...]) -> None:
+        """Upload the week like the app (WriteSchedule), keep b7, read the week back and compare."""
+        self._check_writable()
+        early_start = self.schedule_early_start
+        if self.schedule_payload is None or early_start is None:
+            raise HomeAssistantError("Read the schedule from the heater before changing it")
+        payload = encode_payload(days)
+        frames = [
+            encode_frame(n, payload[(n - 1) * SLOT_BYTES_PER_PACKET : n * SLOT_BYTES_PER_PACKET])
+            for n in range(1, PACKET_COUNT + 1)
+        ]
+
+        async def operation(client: BleakClient) -> None:
+            await self._upload_frames(client, frames)
+            _LOGGER.debug("Write early start: %s ← %02x", CHAR_EARLY_START, early_start)
+            await client.write_gatt_char(CHAR_EARLY_START, bytes([early_start]), response=True)
+            if not await self._read_schedule(client):
+                raise WriteNotConfirmedError(
+                    "Heater did not confirm the schedule: read-back failed"
+                )
+            back = self.schedule_payload or b""
+            if back[:SCHEDULE_SLOTS] != payload[:SCHEDULE_SLOTS]:
+                raise WriteNotConfirmedError(
+                    f"Heater did not confirm the schedule: wrote {payload.hex(' ')}, "
+                    f"read {back.hex(' ')}"
+                )
+
+        try:
+            await self._execute_with_connection(operation)
+        except (*BLE_ERRORS, ScheduleError) as err:
+            raise HomeAssistantError(f"Schedule upload failed: {err}") from err
+
+    async def _upload_frames(self, client: BleakClient, frames: list[bytes]) -> None:
+        """Send packet 1, then each packet the heater asks for, until it notifies `xx 00 00`."""
+        notes: asyncio.Queue[bytes] = asyncio.Queue()
+        await client.start_notify(
+            CHAR_RECEIVE_DATA, lambda _char, data: notes.put_nowait(bytes(data))
+        )
+        requests: dict[int, int] = {}
+        number = 1
+        try:
+            async with asyncio.timeout(SCHEDULE_UPLOAD_TIMEOUT):
+                while True:
+                    _LOGGER.debug(
+                        "Write schedule packet %d: %s", number, frames[number - 1].hex(" ")
+                    )
+                    await client.write_gatt_char(CHAR_SEND_DATA, frames[number - 1], response=True)
+                    note = await notes.get()
+                    _LOGGER.debug("Schedule notification: %s", note.hex(" "))
+                    if len(note) < 3:
+                        raise ScheduleError(f"short notification {note.hex(' ')}")
+                    if note[1] == 0 and note[2] == 0:
+                        return
+                    number = note[1]
+                    if not 1 <= number <= PACKET_COUNT:
+                        raise ScheduleError(f"heater asked for packet {number}")
+                    requests[number] = requests.get(number, 0) + 1
+                    if requests[number] > MAX_PACKET_REQUESTS:
+                        raise ScheduleError(f"heater asked for packet {number} too often")
+        except TimeoutError as err:
+            raise ScheduleError(f"no answer within {SCHEDULE_UPLOAD_TIMEOUT:g} s") from err
+        finally:
+            with contextlib.suppress(*BLE_ERRORS):
+                await client.stop_notify(CHAR_RECEIVE_DATA)
 
     async def reset_counter(self) -> None:
         """Zero the heating-time counter, bytes 0-3 of b4 (app: ResetPower)."""

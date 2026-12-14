@@ -174,6 +174,21 @@ def decode_slot(value: int) -> Slot:
     return Slot(target, temperature)
 
 
+def encode_slot(slot: Slot) -> int:
+    """Slot byte for an upload: `0` = off, else °C with bit 7 set for the heater."""
+    if slot.target is None or slot.temperature is None:
+        return 0
+    return slot.temperature | (TARGET_BIT if slot.target is Target.HEATER else 0)
+
+
+def encode_payload(days: tuple[tuple[Slot, ...], ...]) -> bytes:
+    """340-byte upload payload: 7 × 48 slot bytes, Monday first, plus 4 zero padding bytes."""
+    if len(days) != DAYS_IN_WEEK or any(len(day) != SLOTS_PER_DAY for day in days):
+        raise ScheduleError("a week needs 7 days of 48 slots")
+    data = bytes(encode_slot(slot) for day in days for slot in day)
+    return data + bytes(PAYLOAD_LENGTH - len(data))
+
+
 def decode_week(payload: bytes, early_start: int) -> WeekSchedule:
     """Decode the 340-byte payload (34 packets joined) into seven days of slots."""
     if len(payload) != PAYLOAD_LENGTH:
