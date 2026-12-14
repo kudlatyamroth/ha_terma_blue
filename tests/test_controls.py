@@ -36,7 +36,7 @@ class FakeCoordinator(SimpleNamespace):
     def __init__(self, state: str) -> None:
         device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
         device._decode(*(bytes.fromhex(h) for h in STATES[state]))
-        super().__init__(device=device, writes=[])
+        super().__init__(device=device, writes=[], timer_end=None)
 
     async def async_write(self, write: Any, *args: Any, **kwargs: Any) -> None:
         self.writes.append((write.__name__, args, kwargs))
@@ -156,6 +156,7 @@ def test_coordinator_refreshes_after_a_failed_write() -> None:
     fake = SimpleNamespace(
         async_request_refresh=lambda: _record(calls, "refresh"),
         async_update_listeners=lambda: calls.append("listeners"),
+        _track_timer_and_schedule=lambda: calls.append("track"),
     )
     with pytest.raises(HomeAssistantError, match="did not confirm"):
         asyncio.run(
@@ -175,6 +176,7 @@ def test_coordinator_updates_listeners_after_a_confirmed_write() -> None:
     fake = SimpleNamespace(
         async_request_refresh=lambda: _record(calls, "refresh"),
         async_update_listeners=lambda: calls.append("listeners"),
+        _track_timer_and_schedule=lambda: calls.append("track"),
     )
 
     async def ok(mode: KtxMode) -> None:
@@ -226,11 +228,14 @@ def test_last_element_setpoint_restored_after_restart(saved: object, expected: i
         ("schedule_room", False, None),
         ("manual_element", False, "manual"),
         ("off", True, None),
+        ("timer_room", True, "timer"),
+        ("timer_room", False, None),
     ],
 )
 def test_preset_follows_mode_of_this_kind(state: str, room: bool, preset: str | None) -> None:
     climate = _climate(_coordinator(state), room=room)
     assert climate.preset_mode == preset
+    assert (preset == "timer") == ("timer" in (climate.preset_modes or []))
     assert climate.supported_features & ClimateEntityFeature.PRESET_MODE
 
 
@@ -244,6 +249,8 @@ def test_preset_writes() -> None:
         ("set_mode", (KtxMode.SCHEDULE_ROOM,), {}),
         ("set_mode_with_temperature", (KtxMode.MANUAL_ELEMENT, 30), {}),
     ]
+    with pytest.raises(ServiceValidationError, match="start_timer action"):
+        asyncio.run(room.async_set_preset_mode("timer"))
     with pytest.raises(ServiceValidationError, match="Unknown preset"):
         asyncio.run(room.async_set_preset_mode("eco"))
 

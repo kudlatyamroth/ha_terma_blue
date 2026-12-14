@@ -24,7 +24,8 @@
           "preset_mode": {
             "state": {
               "manual": "Ruční",
-              "schedule": "Podle programu"
+              "schedule": "Podle programu",
+              "timer": "Časovač"
             }
           }
         }
@@ -35,7 +36,8 @@
           "preset_mode": {
             "state": {
               "manual": "Ruční",
-              "schedule": "Podle programu"
+              "schedule": "Podle programu",
+              "timer": "Časovač"
             }
           }
         }

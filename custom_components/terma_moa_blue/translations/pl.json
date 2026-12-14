@@ -24,7 +24,8 @@
           "preset_mode": {
             "state": {
               "manual": "Ręczny",
-              "schedule": "Harmonogram"
+              "schedule": "Harmonogram",
+              "timer": "Timer"
             }
           }
         }
@@ -35,7 +36,8 @@
           "preset_mode": {
             "state": {
               "manual": "Ręczny",
-              "schedule": "Harmonogram"
+              "schedule": "Harmonogram",
+              "timer": "Timer"
             }
           }
         }

@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — steps 1, 2, 2b done (2026-12-13); step 3 code done, waiting for W5, W5b (2026-12-14)
+- **Status:** In progress — steps 1, 2, 2b done (2026-12-13); steps 1–3 done (2026-12-14); next step 4
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -88,6 +88,7 @@ the countdown may tick); b4 bytes 0–3 = 0; b5 = written value (±1 min).
     "Preset modes" feature switches the mode of this kind. Current preset: `manual` / `schedule`
     when that mode of this kind runs, none otherwise (off, timer, the other kind, errors).
     `manual` → mode + setpoint like Heat; `schedule` → mode only; the running preset writes nothing.
+    While a timer of this kind runs, a read-only `timer` preset is listed and shown (owner, W5).
 - **Select "Mode"**: `off`, `manual_room`, `manual_heater`, `schedule_room`, `schedule_heater`;
   shows timer / antifreeze / error modes as read-only current state (option list shows them only
   while active). Selecting writes the mode only (the heater keeps its stored setpoint).
@@ -133,8 +134,8 @@ A failed or mismatched write raises `HomeAssistantError` ("Heater did not confir
 | W3 ✅ | 2 | Element climate → Heat, setpoint 45 °C | app: manual heater 45 °C |
 | W3b ✅ | 2 | in a schedule mode during a block, write setpoint +1 °C **without** changing the mode (a test button/action in the debug build) | does b1/b2 target change? what does the app show? what happens at the next block boundary? → accepted, but back to the program by the next slot / full hour (21:39 → 22:01), capture 017 |
 | W4 ✅ | 2 | Mode select → schedule room | app: schedule mode, program unchanged |
-| W5 | 3 | from manual heater 45 °C: `start_timer` 5 min room 22 °C, turn off; Stop Timer | app shows the timer; after Stop: manual heater 45 °C again |
-| W5b | 3 | `start_timer` 2 min, let it end by itself | heater off at the end (turn-off timer) |
+| W5 ✅ | 3 | from manual heater 45 °C: `start_timer` 5 min room 22 °C, turn off; Stop Timer | app shows the timer; after Stop: manual heater 45 °C again |
+| W5b ✅ | 3 | `start_timer` 2 min, let it end by itself | heater off at the end (turn-off timer) |
 | W6 | 4 | Reset Heating Counter (only if you accept losing the current count) | Heating Time → 0 |
 | W7 | 4 | nothing (clock sync runs by itself) | log line only if the clock was off; clock still matches |
 
@@ -155,7 +156,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
       rejected + W3b test hook; deploy; W1–W4, W3b.
 - [x] **Step 2b:** (2026-12-13, 243 tests) variant A: W3b test button removed, schedule-mode setpoint
       stays rejected with a clearer message; the climate hides its slider in schedule modes; climate presets manual / schedule (owner).
-- [ ] **Step 3:** (code 2026-12-14, 254 tests; waiting for deploy + W5, W5b) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
+- [x] **Step 3:** (2026-12-14, 256 tests; W5, W5b capture 018; read-only Timer preset) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
 - [ ] **Step 4:** Reset Heating Counter button + clock sync; deploy; W6, W7.
 - [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
 

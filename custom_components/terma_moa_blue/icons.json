@@ -6,7 +6,8 @@
           "preset_mode": {
             "state": {
               "manual": "mdi:hand-back-right",
-              "schedule": "mdi:calendar-clock"
+              "schedule": "mdi:calendar-clock",
+              "timer": "mdi:timer-outline"
             }
           }
         }
@@ -16,7 +17,8 @@
           "preset_mode": {
             "state": {
               "manual": "mdi:hand-back-right",
-              "schedule": "mdi:calendar-clock"
+              "schedule": "mdi:calendar-clock",
+              "timer": "mdi:timer-outline"
             }
           }
         }

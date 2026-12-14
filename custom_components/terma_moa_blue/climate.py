@@ -18,11 +18,13 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
 from .coordinator import TermaMoaBlueCoordinator
 from .entity import TermaEntity
-from .protocol import ELEMENT_MODES, ROOM_MODES, SCHEDULE_MODES, KtxMode
+from .status import status_text
+from .protocol import ELEMENT_MODES, ROOM_MODES, SCHEDULE_MODES, TIMER_MODES, KtxMode
 
 
 async def async_setup_entry(
@@ -56,6 +58,7 @@ ON_OFF = (
 )
 PRESET_MANUAL = "manual"
 PRESET_SCHEDULE = "schedule"
+PRESET_TIMER = "timer"  # read-only, listed only while a timer of this kind runs
 
 
 def whole_degrees(temperature: float) -> int:
@@ -67,6 +70,7 @@ def whole_degrees(temperature: float) -> int:
 
 
 ATTR_LAST_SETPOINT = "last_setpoint"
+ATTR_STATUS = "status"  # one-line state for the tile card (state_content), step 3b
 SERVICE_START_TIMER = "start_timer"
 AT_END_TURN_OFF = {"turn_off": True, "return_to_previous": False}  # value: timer mode 1/2 vs 3/4
 
@@ -90,7 +94,6 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         self._manual_mode = KtxMode.MANUAL_ROOM if use_room_temp else KtxMode.MANUAL_ELEMENT
         self._schedule_mode = KtxMode.SCHEDULE_ROOM if use_room_temp else KtxMode.SCHEDULE_ELEMENT
         self._attr_translation_key = "room_climate" if use_room_temp else "element_climate"
-        self._attr_preset_modes = [PRESET_MANUAL, PRESET_SCHEDULE]
         self._own_modes = ROOM_MODES if use_room_temp else ELEMENT_MODES
         self._last_setpoint: int | None = None  # seen while a mode of this kind ran
         self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
@@ -125,8 +128,13 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
             self._attr_preset_mode = PRESET_MANUAL
         elif mode is self._schedule_mode:
             self._attr_preset_mode = PRESET_SCHEDULE
+        elif active and mode in TIMER_MODES:
+            self._attr_preset_mode = PRESET_TIMER
         else:
             self._attr_preset_mode = None
+        self._attr_preset_modes = [PRESET_MANUAL, PRESET_SCHEDULE]
+        if self._attr_preset_mode == PRESET_TIMER:
+            self._attr_preset_modes.append(PRESET_TIMER)
         # No slider in schedule modes: the heater drops such a setpoint (capture 017).
         settable = active and mode not in SCHEDULE_MODES
         self._attr_supported_features = (
@@ -145,6 +153,14 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         self._attr_extra_state_attributes = {
             "ktx_mode": mode.name.lower() if mode is not None else None,
             ATTR_LAST_SETPOINT: self._last_setpoint,
+            ATTR_STATUS: status_text(
+                mode,
+                device.element_setpoint if mode in ELEMENT_MODES else device.room_setpoint,
+                self.coordinator.timer_end,
+                device.schedule,
+                dt_util.now(),
+                self.hass.config.language if self.hass is not None else "en",
+            ),
         }
 
     async def async_added_to_hass(self) -> None:
@@ -196,6 +212,8 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
             )
         elif preset_mode == PRESET_SCHEDULE:
             await self.coordinator.async_write(device.set_mode, self._schedule_mode)
+        elif preset_mode == PRESET_TIMER:
+            raise ServiceValidationError("Start a timer with the start_timer action")
         else:
             raise ServiceValidationError(f"Unknown preset {preset_mode}")
 
