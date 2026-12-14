@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
 
+import pytest
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
+from homeassistant.util import dt as dt_util
 
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
 from custom_components.terma_moa_blue.const import (
@@ -16,6 +19,12 @@ from custom_components.terma_moa_blue.const import (
     CHAR_TIMER,
 )
 from custom_components.terma_moa_blue.protocol import DeviceClock, KtxDeviceClass, KtxMode
+
+
+@pytest.fixture(autouse=True)
+def _clock_in_sync(monkeypatch: pytest.MonkeyPatch) -> None:
+    """HA time = the fake heater clock (Monday 22:48), so polls do not sync the clock."""
+    monkeypatch.setattr(dt_util, "now", lambda: datetime(2026, 12, 14, 22, 48))
 
 
 def _device() -> TermaMoaBlueDevice:
@@ -117,6 +126,58 @@ def test_update_survives_failed_extra_read() -> None:
     assert device.clock == DeviceClock(weekday=1, hour=22, minute=48)
     assert device.device_class is None
     assert set(device.raw) == {"room", "element", "mode", "timer", "clock"}
+
+
+class _WritingClient(_FakeClient):
+    """Stores writes; `fail` makes every write raise a BLE error."""
+
+    def __init__(self, values: dict[str, bytes], fail: bool = False) -> None:
+        super().__init__(values)
+        self.fail = fail
+        self.writes: list[tuple[str, bytes]] = []
+
+    async def write_gatt_char(self, char: str, data: bytes, response: bool | None = None) -> None:
+        if self.fail:
+            raise BleakError("disconnected")
+        self.writes.append((char, bytes(data)))
+        self.values[char] = bytes(data)
+
+
+def _poll(client: _FakeClient) -> TermaMoaBlueDevice:
+    device = _device()
+
+    async def run_directly(operation) -> None:
+        await operation(client)
+
+    device._execute_with_connection = run_directly  # type: ignore[method-assign]
+    asyncio.run(device.update())
+    return device
+
+
+POLL_VALUES = {
+    CHAR_ROOM_TEMP: bytes.fromhex("00ef00f0"),
+    CHAR_ELEMENT_TEMP: bytes.fromhex("01a900f0"),
+    CHAR_MODE: bytes.fromhex("07"),
+    CHAR_CLOCK: bytes([1, 22, 38]),  # 10 min behind HA (Monday 22:48)
+}
+
+
+def test_poll_syncs_a_wrong_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("asyncio.sleep", _no_sleep)
+    client = _WritingClient(dict(POLL_VALUES))
+    device = _poll(client)
+    assert client.writes == [(CHAR_CLOCK, bytes([1, 22, 48]))]
+    assert device.clock == DeviceClock(weekday=1, hour=22, minute=48)
+
+
+def test_poll_survives_a_failed_clock_sync(caplog: pytest.LogCaptureFixture) -> None:
+    device = _poll(_WritingClient(dict(POLL_VALUES), fail=True))
+    assert device.mode is KtxMode.SCHEDULE_ROOM
+    assert "Clock sync failed" in caplog.text
+
+
+async def _no_sleep(_seconds: float) -> None:
+    return None
 
 
 def test_heating_energy_from_counter_and_rated_power() -> None:

@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — steps 1–3b done (2026-12-14); next step 4
+- **Status:** In progress — steps 1–3b done; step 4 code done, waiting for W6, W7 (2026-12-14)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -174,7 +174,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
       stays rejected with a clearer message; the climate hides its slider in schedule modes; climate presets manual / schedule (owner).
 - [x] **Step 3:** (2026-12-14, 256 tests; W5, W5b capture 018; read-only Timer preset) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
 - [x] **Step 3b:** (2026-12-14, 269 tests; W5c: read at 22:00:30, target `00 00`, status `wył. do 07:00`; W5d) `status` attribute + extra read at timer end / schedule change; Timer preset starts a timer from the timer settings; deploy; W5c, W5d.
-- [ ] **Step 4:** Reset Heating Counter button + clock sync; deploy; W6, W7.
+- [ ] **Step 4:** (code 2026-12-14, 271 tests; sync only when b5 was read, a failed sync logs a warning and keeps the poll) Reset Heating Counter button + clock sync; deploy; W6, W7.
 - [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
 
 ## 8. Owner Decisions (2026-12-10)

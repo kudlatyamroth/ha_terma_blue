@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
+from homeassistant.util import dt as dt_util
 
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
 from custom_components.terma_moa_blue.const import (
@@ -31,6 +32,13 @@ from custom_components.terma_moa_blue.schedule import (
     Target,
     encode_frame,
 )
+
+
+@pytest.fixture(autouse=True)
+def _clock_in_sync(monkeypatch: pytest.MonkeyPatch) -> None:
+    """HA time = the fake heater clock (Thursday 20:38), so polls do not sync the clock."""
+    monkeypatch.setattr(dt_util, "now", lambda: datetime(2026, 12, 10, 20, 38))
+
 
 NOW = datetime(2026, 12, 10, 21, 0, tzinfo=UTC)
 H72 = timedelta(hours=72)

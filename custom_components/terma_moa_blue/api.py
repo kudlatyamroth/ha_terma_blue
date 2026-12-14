@@ -17,6 +17,7 @@ from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from bleak_retry_connector import establish_connection
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CHAR_CLOCK,
@@ -346,6 +347,11 @@ class TermaMoaBlueDevice:
             _LOGGER.debug("Raw %s", " | ".join(f"{k}: {v.hex(' ')}" for k, v in raw.items()))
             self._decode(room, element, mode)
             self._decode_extra(raw)
+            if self._clock is not None:  # never write the clock blind (b5 read failed)
+                try:
+                    await self._sync_clock(client, dt_util.now())
+                except (WriteNotConfirmedError, *BLE_ERRORS) as err:
+                    _LOGGER.warning("Clock sync failed: %s", err)
             if read_schedule:
                 nonlocal schedule_ok
                 schedule_ok = await self._read_schedule(client)

@@ -10,7 +10,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-003 | KTX 4 read decoding + raw diagnostics (read-only) — runs before SPEC-001 | ✅ Complete (2026-12-10) |
 | SPEC-004 | Stability and HA modernization | 📝 Not started |
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
-| SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | 🔄 In progress: steps 1, 2, 2b done (2026-12-13: climate on/off + setpoint, mode select; W1–W4, W3b passed; schedule-mode setpoint rejected, the heater drops it within ~30 min, capture 017) ; step 3 done (2026-12-14: start_timer action, Stop Timer button, Timer preset; W5, W5b passed, capture 018) ; step 3b done (status attribute for the tile card, extra read at timer end / schedule change, Timer preset from timer settings; W5c, W5d passed) — next step 4 |
+| SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | 🔄 In progress: steps 1, 2, 2b done (2026-12-13: climate on/off + setpoint, mode select; W1–W4, W3b passed; schedule-mode setpoint rejected, the heater drops it within ~30 min, capture 017) ; step 3 done (2026-12-14: start_timer action, Stop Timer button, Timer preset; W5, W5b passed, capture 018) ; step 3b done (status attribute for the tile card, extra read at timer end / schedule change, Timer preset from timer settings; W5c, W5d passed) ; step 4 code done (Reset Heating Counter button, clock sync in every poll) — waiting for W6, W7 |
 | SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (upload) after SPEC-007 |
 
 ## Known Facts About the Hardware
