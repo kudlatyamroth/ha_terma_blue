@@ -1,4 +1,4 @@
-"""Calendar, schedule sensors and option numbers on the owner's schedule (capture 012)."""
+"""Schedule sensors and option numbers on the owner's schedule (capture 012)."""
 
 from __future__ import annotations
 
@@ -14,15 +14,17 @@ import pytest
 from bleak.backends.device import BLEDevice
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util import dt as dt_util
 
-from custom_components.terma_moa_blue import calendar, sensor
+from custom_components.terma_moa_blue import sensor
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.calendar import TermaScheduleCalendar
 from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
 from custom_components.terma_moa_blue.number import OPTIONS, TermaOptionNumber
 from custom_components.terma_moa_blue.schedule import decode_frame
+from custom_components.terma_moa_blue.schedule_text import parse_schedule
 from custom_components.terma_moa_blue.sensor import SENSORS, TermaMoaBlueSensor
+from custom_components.terma_moa_blue.text import TermaScheduleText
 
 TZ = ZoneInfo("Europe/Warsaw")
 FIXTURE = Path(__file__).parent / "fixtures" / "captures" / "012-schedule-frames.txt"
@@ -55,56 +57,12 @@ def _coordinator(with_schedule: bool = True) -> Any:
 
 
 def _freeze(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
-    for module in (calendar, sensor):
-        monkeypatch.setattr(module.dt_util, "now", lambda now=now: now)
+    monkeypatch.setattr(sensor.dt_util, "now", lambda: now)
 
 
 def _sensor(coordinator: Any, key: str) -> object:
     description = next(d for d in SENSORS if d.key == key)
     return TermaMoaBlueSensor(cast(TermaMoaBlueCoordinator, coordinator), description).native_value
-
-
-def test_calendar_event_outside_block(monkeypatch: pytest.MonkeyPatch) -> None:
-    _freeze(monkeypatch, THURSDAY_2226)
-    event = TermaScheduleCalendar(cast(TermaMoaBlueCoordinator, _coordinator())).event
-    assert event is not None
-    assert event.summary == "Room 24 °C"
-    assert event.start == datetime(2026, 12, 11, 7, 0, tzinfo=TZ)  # next: Friday 07:00
-    assert event.end == datetime(2026, 12, 11, 22, 0, tzinfo=TZ)
-
-
-def test_calendar_events_for_a_week() -> None:
-    entity = TermaScheduleCalendar(cast(TermaMoaBlueCoordinator, _coordinator()))
-    events = asyncio.run(
-        entity.async_get_events(
-            cast(HomeAssistant, None),
-            datetime(2026, 12, 7, tzinfo=TZ),
-            datetime(2026, 12, 14, tzinfo=TZ),
-        )
-    )
-    assert [
-        (e.start_datetime_local.weekday(), e.start_datetime_local.hour, e.end_datetime_local.hour)
-        for e in events
-    ] == [
-        (0, 7, 22),
-        (1, 7, 22),
-        (2, 7, 22),
-        (3, 7, 22),
-        (4, 7, 22),
-        (5, 7, 23),
-        (6, 7, 23),
-    ]
-
-
-def test_calendar_without_schedule() -> None:
-    entity = TermaScheduleCalendar(cast(TermaMoaBlueCoordinator, _coordinator(with_schedule=False)))
-    assert entity.event is None
-    assert (
-        asyncio.run(
-            entity.async_get_events(cast(HomeAssistant, None), THURSDAY_1200, THURSDAY_2226)
-        )
-        == []
-    )
 
 
 @pytest.mark.parametrize(
@@ -164,3 +122,54 @@ def test_numbers_store_and_apply() -> None:
     asyncio.run(numbers["schedule_interval"].async_set_native_value(24.0))
     assert entry.options == {"rated_power": 120, "schedule_interval": 24}
     assert coordinator.intervals == [24]
+
+
+def _text(coordinator: Any) -> TermaScheduleText:
+    uploads: list[Any] = []
+    coordinator.uploads = uploads
+
+    async def upload(days: Any) -> None:
+        uploads.append(days)
+
+    coordinator.async_write_schedule = upload
+    return TermaScheduleText(cast(TermaMoaBlueCoordinator, coordinator))
+
+
+def test_schedule_text_shows_the_program() -> None:
+    entity = _text(_coordinator())
+    assert entity.native_value == "mo-fr 7-22 24; sa-su 7-23 24"  # no hass yet: English
+    assert entity.extra_state_attributes == {
+        "program": "mo-fr  7:00–22:00  room 24 °C\nsa-su  7:00–23:00  room 24 °C",
+        "text": "mo-fr 7-22 24; sa-su 7-23 24",
+    }
+    assert _text(_coordinator(with_schedule=False)).native_value is None
+
+
+def test_schedule_text_uploads_a_change_only() -> None:
+    coordinator = _coordinator()
+    entity = _text(coordinator)
+    asyncio.run(entity.async_set_value("pn-pt 7-22 24; sb-nd 7-23 24"))  # same program
+    assert coordinator.uploads == []
+    asyncio.run(entity.async_set_value("pn-pt 6-22 24; sb-nd 7-23 24"))
+    assert coordinator.uploads == [parse_schedule("mo-fr 6-22 24; sa-su 7-23 24")]
+
+
+def test_schedule_text_rejects_bad_text() -> None:
+    coordinator = _coordinator()
+    with pytest.raises(ServiceValidationError, match="Schedule not changed: pn 7:15"):
+        asyncio.run(_text(coordinator).async_set_value("pn 7:15-22 24"))
+    assert coordinator.uploads == []
+
+
+def test_failed_upload_forces_a_schedule_read() -> None:
+    async def failing_write(*_args: Any) -> None:
+        raise HomeAssistantError("Schedule upload failed: no answer")
+
+    fake = SimpleNamespace(
+        device=SimpleNamespace(write_schedule=None),
+        async_write=failing_write,
+        _schedule_forced=False,
+    )
+    with pytest.raises(HomeAssistantError):
+        asyncio.run(TermaMoaBlueCoordinator.async_write_schedule(cast(Any, fake), ()))
+    assert fake._schedule_forced is True

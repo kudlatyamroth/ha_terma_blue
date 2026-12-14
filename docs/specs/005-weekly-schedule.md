@@ -1,6 +1,6 @@
 # SPEC-005: Weekly schedule (read, show, write)
 
-- **Status:** ✅ Phase A complete (2026-12-10); phase C in progress: C1, C2 done (2026-12-14)
+- **Status:** ✅ Complete: phase A (2026-12-10), phase C (2026-12-15; schedule as a text field, upload verified, capture 020)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md` (schedule section), SPEC-006 (done), SPEC-007 (writes)
@@ -175,6 +175,7 @@ Replaces the earlier `set_schedule` action draft: a text is easier to read and e
 - [x] `just py-check`, `just test` (176 tests; CRC vector, frame round trip, week decode, blocks, slot at / next change, due logic, empty week, out-of-range week)
 - [x] After deploy: schedule read once, not again after a restart (cache); button forces a read (012, 013). Options form works (owner); device-page numbers apply at once (Rated Power 120 → 1.81 kWh, 300 → 4.52 kWh, back to 200; owner)
 - [x] S1: decoded program and the HA calendar match the app (owner, 2026-12-10)
+- [x] S4: `sb-nd 7-23 24` → `8-23` uploaded, notifications as the app expects, read-back equal (020), the app shows Sat–Sun from 8:00; `7:15-23` shows an error and uploads nothing, re-entering the current program uploads nothing (owner, 2026-12-15)
 
 ## 7. Step-by-Step Checklist
 
@@ -190,7 +191,8 @@ Replaces the earlier `set_schedule` action draft: a text is easier to read and e
       lists, half hours, whole day, heater, overlaps, round trip with capture 012).
 - [x] **Phase C2:** (2026-12-14, 296 tests; needs a schedule read first; b7 ← cached early start; a BLE error retries the whole upload via the connection retry) `api.write_schedule()` (notifications, packets, b7, read-back) with a fake
       client (happy path, packet re-request, too many retries, timeout, mismatch).
-- [ ] **Phase C3:** text entity + `program` attribute, calendar removed; deploy; S4.
+- [x] **Phase C3:** (2026-12-15, 297 tests; attribute `text` holds the full line when the state is cut; a failed upload forces a schedule read at the next poll; S4 upload + read-back passed, capture 020) text entity + `program` attribute, calendar removed; deploy; S4.
+- [x] **Phase C close:** retro, LESSONS, STATUS (2026-12-15).
 
 ## 8. Retro
 
@@ -206,3 +208,18 @@ Phase A (2026-12-10):
   boundary by one poll (~5 min).
 - **Entries added to `docs/LESSONS.md`:** the app does not validate schedule read frames (read
   the app's read path before making a check strict); options as config entities on the device page.
+
+Phase C (2026-12-15):
+
+- **Obstacles:** the calendar view was hard to read and edit (owner); the upload notification
+  format was known only from the app.
+- **Root cause & solution:** a one-line text field (`pn-pt 7-22 24; sb-nd 7-23 24`, PL or EN day
+  names) replaced the calendar: reading fills it, editing uploads it; a pure parser/formatter
+  (C1) is tested without HA, the upload (C2) against a fake heater that asks for packets like
+  the app expects. Every upload is read back in full (34 frames), which the app never does; S4
+  passed the first time.
+- **Left open:** re-requested or aborted packets are only tested against the fake; parse errors
+  are in English; the 255-character limit of HA text entities (the `text` / `program`
+  attributes hold the full program).
+- **Entries added to `docs/LESSONS.md`:** a read-back of the whole payload turns an upload
+  protocol known only from the app into a verified one on the first try.

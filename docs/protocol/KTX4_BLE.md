@@ -35,8 +35,8 @@ Fill from a full GATT dump (SPEC-003, step 3a). The MOA values below are the sta
 | `d97352b7-…` | read, write | 1 (app) | Schedule early start in minutes | verified (app) |
 | `d97352b8-…` | read | 44 (010) | Diagnostic; byte 0 = device class; bytes 28–31 look like target/element temp, 38–40 and 43 grow per connection (010) | verified (app) for byte 0, rest unverified |
 | `d973f2e0-b19e-11e2-9e96-0800200c9a66` | service | — | Data transfer (schedule) | verified (app) |
-| `d973f2e1-…` | write, notify | 5 / 15 | RECEIVE_DATA: read requests `BB n 22 crc`; upload notifications | verified (app) |
-| `d973f2e2-…` | read, write | 15 | SEND_DATA: read frames `DD n 22 <10 slots> crc` (012); upload frames `55 n 22 …` | read: verified (012, 013); upload: verified (app) |
+| `d973f2e1-…` | write, notify | 5 / 15 | RECEIVE_DATA: read requests `BB n 22 crc`; upload notifications `AA <next n> 22 crc`, end `AA 00 00 crc` | **verified** (app + 020) |
+| `d973f2e2-…` | read, write | 15 | SEND_DATA: read frames `DD n 22 <10 slots> crc` (012); upload frames `55 n 22 …` | read: verified (012, 013); upload: **verified** (020) |
 
 ## Field Decoding
 
@@ -66,7 +66,8 @@ Rules **verified (app)** (`APP_ANALYSIS.md`); first read from the owner's heater
 | Slot byte | `& 0x7F` = whole °C, `0` = off (bit 7 ignored then); bit 7 = target: `1` heater, `0` room |
 | Valid range | room 15–30 °C, heater 30–60 °C; anything else → whole week invalid (our rule, the app does not check) |
 | Read | for n = 1..34: write `BB n 22 crc_hi crc_lo` to `d973f2e1`, read 15-byte frame from `d973f2e2`; slots = frame bytes 3–12; then read b7 |
-| Frame | upload: `55 n 22 <10 slot bytes> crc_hi crc_lo` (verified (app)). **Read: `DD n 22 <10 slot bytes> crc_hi crc_lo`**, CRC over bytes 0–12 — **verified** (012, 013: 34/34 CRC valid twice). The app takes bytes 3–12 without checks; HA logs a mismatch but uses the bytes the same way |
+| Upload | notifications on `d973f2e1`; write packet 1 to `d973f2e2`; on each notification `AA n 22 crc` (CRC over bytes 0–2) send packet n; done at `AA 00 00 crc`; then write b7 — **verified** (020: 34 packets in order in 1.2 s, read-back equal) |
+| Frame | upload: `55 n 22 <10 slot bytes> crc_hi crc_lo` (**verified**, 020). **Read: `DD n 22 <10 slot bytes> crc_hi crc_lo`**, CRC over bytes 0–12 — **verified** (012, 013: 34/34 CRC valid twice). The app takes bytes 3–12 without checks; HA logs a mismatch but uses the bytes the same way |
 | CRC | CRC-16/CCITT-FALSE: poly `0x1021`, init `0xFFFF`, no reflection, no xor-out (`"123456789"` → `0x29B1`) |
 | Target per day | the app shows one target per day (from slot 0); we decode bit 7 per slot |
 

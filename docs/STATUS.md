@@ -11,7 +11,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-004 | Stability and HA modernization | 📝 Not started |
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
-| SPEC-005 | Weekly schedule (read / calendar / write) | ✅ Phase A complete (2026-12-10): schedule read, cache, button, calendar, settings on the device page; phase C (schedule as a text field, upload) in progress: C1 parser/formatter, C2 upload with read-back done (2026-12-14) |
+| SPEC-005 | Weekly schedule (read / text field / write) | ✅ Complete (2026-12-15): schedule read + cache + button, sensors, Schedule text field (PL/EN days; edit = upload with full read-back), `program` attribute; calendar removed; S4 passed (capture 020) |
 
 ## Known Facts About the Hardware
 
@@ -33,3 +33,4 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 - 2026-12-10: SPEC-006 closed and deployed: full mode table, timer, clock, device class, heating time + energy (200 W default); app source accepted as protocol evidence.
 - 2026-12-10: SPEC-005 phase A closed and deployed: weekly schedule read (configurable interval, default 72 h, refresh button, stored cache), calendar, schedule sensors, rated power / interval as config entities.
 - 2026-12-14: SPEC-007 closed and deployed: climate on/off + setpoint, presets manual / schedule / timer, mode select, `start_timer` action + Stop Timer + timer settings, `status` attribute for the tile card with an extra read at timer end / schedule change, counter reset, clock sync in every poll; W1–W7 passed (captures 014–019). Setpoints are rejected in schedule modes (the heater drops them within ~30 min, 017).
+- 2026-12-15: SPEC-005 phase C closed and deployed: schedule as a text field (`pn-pt 7-22 24; sb-nd 7-23 24`), upload like the app with full read-back, calendar removed; S4 passed (capture 020).

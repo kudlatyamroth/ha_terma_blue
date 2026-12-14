@@ -26,6 +26,7 @@ from .const import (
     UPDATE_INTERVAL,
 )
 from .protocol import ELEMENT_MODES, MANUAL_MODES, SETTABLE_MODES, TIMER_MODES, KtxMode
+from .schedule import Slot
 from .status import next_refresh
 
 _LOGGER = logging.getLogger(__name__)
@@ -231,6 +232,17 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
         else:
             await self.async_write(device.set_mode, previous[0])
         await self._async_save_timer(None)
+
+    async def async_write_schedule(self, days: tuple[tuple[Slot, ...], ...]) -> None:
+        """Upload the week; on success it is the cached schedule, on failure re-read it."""
+        try:
+            await self.async_write(self.device.write_schedule, days)
+        except HomeAssistantError:
+            self._schedule_forced = True  # the heater may hold half an upload: read it soon
+            raise
+        self.device.schedule_last_read = dt_util.utcnow()
+        await self._async_save_schedule()
+        self.async_update_listeners()
 
     async def _async_update_data(self) -> None:
         """Fetch data from the device."""

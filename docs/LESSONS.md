@@ -122,3 +122,9 @@ _(empty)_
   - *Symptom:* counter A fell from ~55296 to 600 and counter B changed between captures 011 and 014; it looked like a firmware glitch.
   - *Root Cause:* a reset copies A into B and zeroes A; the new app (or a key hold) had reset it.
   - *Rule / Fix:* before calling a value jump a glitch, check whether another field holds the old value; note which other clients (apps, keys) touched the device in between.
+
+- **Read back the whole upload when the protocol is known only from the app (2026-12-15, SPEC-005 S4)**
+  - *Symptom:* the schedule upload (notification-driven packets) had no capture; a wrong guess could leave a broken program in the heater unnoticed.
+  - *Root Cause:* the app sends packets on request and never reads the schedule back, so its code proves the request flow but not the result.
+  - *Rule / Fix:* after a multi-packet write, read the full data back and compare byte by byte; log the previous value first so it can be restored by hand. Capture 020 passed on the first try and verified the notification format at the same time.
+
