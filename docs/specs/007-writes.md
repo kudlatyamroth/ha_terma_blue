@@ -1,6 +1,6 @@
 # SPEC-007: Writes — on/off, mode, setpoint, timer, counter reset, clock sync
 
-- **Status:** In progress — steps 1–3b done; step 4 code done, waiting for W6, W7 (2026-12-14)
+- **Status:** In progress — steps 1–3b done; steps 1–4 done (2026-12-14); next step 5 (close)
 - **Date Created:** 2026-12-10
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/APP_ANALYSIS.md`, `docs/protocol/KTX4_BLE.md`, SPEC-003/006 (reads),
@@ -152,8 +152,8 @@ A failed or mismatched write raises `HomeAssistantError` ("Heater did not confir
 | W5b ✅ | 3 | `start_timer` 2 min, let it end by itself | heater off at the end (turn-off timer) |
 | W5c ✅ | 3b | tile card with `state_content: status`; schedule mode, then `start_timer` 2 min turn off | card shows `24 °C do …`, then `22 °C, wyłączy o HH:MM`, and `Wyłączony` ~15 s after the end without waiting for a poll |
 | W5d ✅ | 3b | device page: Timer Duration 2, Timer Room Temperature 22, After Timer = Turn off; room card preset Timer | timer room 22 °C 2 min starts, card shows Timer with its name; heater off at the end |
-| W6 | 4 | Reset Heating Counter (only if you accept losing the current count) | Heating Time → 0 |
-| W7 | 4 | nothing (clock sync runs by itself) | log line only if the clock was off; clock still matches |
+| W6 ✅ | 4 | Reset Heating Counter (only if you accept losing the current count) | Heating Time → 0 |
+| W7 ✅ | 4 | nothing (clock sync runs by itself) | log line only if the clock was off; clock still matches |
 
 Each check: if HA and the app disagree, send the debug log lines with `Write … / read back …`.
 
@@ -161,7 +161,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
 
 - [ ] `just py-check`, `just test` (encoders, sequences on a fake client incl. mismatch and BLE
       error, entity → api mapping, clock tolerance)
-- [ ] W1–W7 on the device
+- [x] W1–W7 on the device
 - [ ] `KTX4_BLE.md` Writes table: each write `verified` after its owner check
 
 ## 7. Step-by-Step Checklist
@@ -174,7 +174,7 @@ Each check: if HA and the app disagree, send the debug log lines with `Write …
       stays rejected with a clearer message; the climate hides its slider in schedule modes; climate presets manual / schedule (owner).
 - [x] **Step 3:** (2026-12-14, 256 tests; W5, W5b capture 018; read-only Timer preset) `start_timer` action (stores the previous mode) + Stop Timer button; deploy; W5, W5b.
 - [x] **Step 3b:** (2026-12-14, 269 tests; W5c: read at 22:00:30, target `00 00`, status `wył. do 07:00`; W5d) `status` attribute + extra read at timer end / schedule change; Timer preset starts a timer from the timer settings; deploy; W5c, W5d.
-- [ ] **Step 4:** (code 2026-12-14, 271 tests; sync only when b5 was read, a failed sync logs a warning and keeps the poll) Reset Heating Counter button + clock sync; deploy; W6, W7.
+- [x] **Step 4:** (2026-12-14, 271 tests; W6, W7 capture 019; sync only when b5 was read, a failed sync logs a warning and keeps the poll) Reset Heating Counter button + clock sync; deploy; W6, W7.
 - [ ] **Step 5:** LESSONS + STATUS, close; unblocks SPEC-005 phase C.
 
 ## 8. Owner Decisions (2026-12-10)

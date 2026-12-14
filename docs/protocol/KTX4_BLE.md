@@ -49,12 +49,12 @@ Fill from a full GATT dump (SPEC-003, step 3a). The MOA values below are the sta
 | Mode | b3 | 0, `& 0x7F` (as the app) | `0` off, `1`/`2` timer room/heater (turn off at the end), `3`/`4` timer room/heater returning to the previous mode (app: "dryer"), `5` manual room ("custom"), `6` manual heater, `7`/`8` schedule room/heater, `9` antifreeze, `16`–`19` errors (`APP_ANALYSIS.md`) | | **verified** for `0`, `5`, `6`, `7`, `8` (captures); the rest: **verified (app)** | 001–009 |
 | Mode flag | b3 | 0, bit 7 | `raw >> 7`; meaning unknown; **not** "heating now" (0 while heating in 010) | | unverified (diagnostic only) | 010 |
 | Heating counter A | b4 | 0–3 | `uint32 BE` **seconds of heating since the last reset, in 300 s steps** (52132 = 14 h 28 min) | | **verified** (only 0 / +300 steps; +300 per ~5 min of continuous heating in 010, every other poll while cycling in 011). **Open:** whether partial 5-min chunks carry over or are dropped — needs a wattmeter / smart-plug comparison over a day | 010, 011 |
-| Heating counter B | b4 | 4–7 | `uint32 BE`, constant 46256 in room **and** element modes; changed to 55296 when A was reset (014, reset not done by HA); meaning unknown | | unverified | 010, 011, 014 |
+| Heating counter B | b4 | 4–7 | `uint32 BE` seconds: **counter A's value at the last reset** (constant between resets) | | **verified** (019: 28500 → B after an HA reset; 014: ≈55296 after the earlier reset) | 010, 011, 014, 019 |
 | Clock | b5 | 0–2 | weekday `1`=Mon … `7`=Sun, hour, minute | 1–7, 0–23, 0–59 | verified (app); HA matches the heater (owner, 2026-12-10) | — |
 | Timer remaining | b6 | 0 | minutes to the end; not cleared when the mode changes | 0–240 | verified (app, 018) | 018 |
 | Timer length | b6 | 1 | minutes set by the last timer write | 1–240 | verified (018: `05`, `02` in 4 reads) | 018 |
 | Device class | b8 | 0 | low nibble `0xF` → "second", else "first" | | verified (app) | — |
-| Diagnostics | b8 | 0–43 | uint8/uint16 BE fields in the app's screen order: 0 hw version, 1 sw version, 2/3 overheat end/start temp, 4 antifreeze start temp, 5/6 max/min temp during NOWATER, 7 max temperature rise, 8–9/10–11/12–13/14–15 starts at the last OVHTOFF/OVHTON/AFT/NOWATER, 16–19 heater starts in history, 20–21 watchdog resets, 22–23 starts at the last watchdog reset, 25 max temp fall speed, 26 power regulator fill, 27 calculated heater power, 28–29 **room target ×10** (uint16; the app labels it "initial room temp 1/2" as two bytes), 30–31 **element temperature ×10** (the app labels it "starts at temperature read"), 33 first min temp during NOWATER, 34 PID value, 35 displayed-temp correction, 36–37 last heater temp, 38–39 last room temp, 40–41 operating state; 24, 32, 42–43 unknown (flags?) | | hypothesis (one app screen with raw frame); 28–29 and 30–31 **verified** (match b1 target / b2 current in 014, 016 ×2, 015, 21:44 poll) | 015, 016 |
+| Diagnostics | b8 | 0–43 | uint8/uint16 BE fields in the app's screen order: 0 hw version, 1 sw version, 2/3 overheat end/start temp, 4 antifreeze start temp, 5/6 max/min temp during NOWATER, 7 max temperature rise, 8–9/10–11/12–13/14–15 starts at the last OVHTOFF/OVHTON/AFT/NOWATER, 16–19 heater starts in history, 20–21 watchdog resets, 22–23 starts at the last watchdog reset, 25 max temp fall speed, 26 power regulator fill, 27 calculated heater power, 28–29 **room target ×10** (uint16; the app labels it "initial room temp 1/2" as two bytes), 30–31 **element temperature ×10** (the app labels it "starts at temperature read"), 33 first min temp during NOWATER, 34 PID value, 35 displayed-temp correction, 36–37 last heater temp, 38–39 last room temp, 40–41 operating state, **42–43 heating counter A / 300** (uint16, verified 019); 24, 32 unknown (flags?) | | hypothesis (one app screen with raw frame); 28–29 and 30–31 **verified** (match b1 target / b2 current in 014, 016 ×2, 015, 21:44 poll) | 015, 016 |
 
 ## Weekly Schedule (SPEC-005, `schedule.py`)
 
@@ -83,7 +83,7 @@ write), reads back b1–b3 plus every written characteristic and compares.
 | Room setpoint | b1 | whole °C × 10, `uint32 BE`: 24 → `00 00 00 f0`; 15–30 | bytes 2–3 = written | **verified** (W2, 016) |
 | Element setpoint | b2 | same, 30–60: 45 → `00 00 01 c2` | bytes 2–3 = written | **verified** (W3, 016) |
 | Timer | b6 | `00 mm`, 1–240 min (a read has the minutes in byte 0) | byte 0 = minutes ±1 | **verified** (W5, W5b, 018) |
-| Heating counter reset | b4 | `00 00 00 00` | bytes 0–3 = 0 | verified (app) |
+| Heating counter reset | b4 | `00 00 00 00` | bytes 0–3 = 0 | **verified** (W6, 019) |
 | Clock | b5 | `[weekday 1–7, hour, minute]`, written when off by more than ±1 min | within ±1 min | verified (app) |
 
 | Sequence | Writes in order (app class) |
@@ -142,3 +142,4 @@ and whether modes are `0/5/6/7/8` (gist, KTX4) or `0x20/0x21` (MOA code).
 - 2026-12-13: b8 bytes 28–29 = room target ×10 and 30–31 = element temperature ×10 (5 reads); the new app's labels for them are wrong. Byte 40 changes (`1f` → `27` …) — a counter, see 017.
 - 2026-12-13: Capture 017 → W3b: a room setpoint written in schedule mode is accepted but reverts to the program value within ~20 min (21:39 → by 22:01, block runs to 23:00); b8 byte 40 counts up ~every 5 min (not an override flag).
 - 2026-12-14: Capture 018 → W5/W5b: timer start and Stop Timer verified; b6 byte 1 = timer length; b6 is not cleared by a mode change; a turn-off timer ends in mode `0`.
+- 2026-12-14: Capture 019 → W6 counter reset verified; counter B = A at the last reset (explains 014); b8 42–43 = counter A / 300. W7 clock sync works.
