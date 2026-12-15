@@ -23,6 +23,11 @@ Format: **Title** — *Symptom* → *Root Cause* → *Rule / Fix* (with date and
   - *Root Cause:* the heater allows a single connection; ESPHome `ble_client` holds it permanently.
   - *Rule / Fix:* after pairing remove `ble_client` from the ESP32 and leave only the Bluetooth proxy. The integration must connect, do its work and disconnect (no persistent connection), and anything else talking to the heater (BlueLine app, a second proxy) will block it.
 
+- **`pair()` on every connection is required through the ESPHome proxy (2026-12-15)**
+  - *Symptom:* after removing `client.pair()` from each connection (to match the apps, which pair only once) every HA read failed; reverted.
+  - *Root Cause:* a phone encrypts the link with its stored bond by itself; through the ESPHome Bluetooth proxy the ESP32 encrypts only when asked, and `pair()` is that request (with an existing bond it just encrypts).
+  - *Rule / Fix:* keep `pair()` before every operation; the comment in `api.py` says so. Do not copy connection behaviour from the phone apps to the proxy path.
+
 ## 2. Protocol Decoding
 
 - **Inherited MOA decoder gives wrong KTX 4 values (2026-12-08)**

@@ -306,8 +306,9 @@ class TermaMoaBlueDevice:
                         timeout=CONNECTION_TIMEOUT,
                     )
 
-                    # The bond normally exists already (paired once from the ESP32);
-                    # pair() then fails or is a no-op, which is fine.
+                    # Required through the ESPHome proxy: pair() makes the ESP32 encrypt the
+                    # link with its stored bond. Without it every read failed (2026-12-15,
+                    # docs/LESSONS.md); phones encrypt on their own, the proxy does not.
                     try:
                         await client.pair()
                     except (*BLE_ERRORS, NotImplementedError) as pair_err:
