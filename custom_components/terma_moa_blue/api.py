@@ -46,11 +46,13 @@ from .protocol import (
     SETTABLE_MODES,
     TIMER_MODES,
     DeviceClock,
+    Diagnostics,
     KtxDeviceClass,
     KtxMode,
     clock_in_sync,
     decode_clock,
     decode_device_class,
+    decode_diagnostics,
     decode_heating_seconds,
     decode_mode,
     decode_mode_flag,
@@ -184,6 +186,7 @@ class TermaMoaBlueDevice:
         self._timer_minutes: int | None = None
         self._clock: DeviceClock | None = None
         self._device_class: KtxDeviceClass | None = None
+        self._diagnostics: Diagnostics | None = None
         self._heating_seconds: int | None = None
         # Rated power of the element in W (from the config entry options), for energy.
         self.rated_power_w: int = DEFAULT_RATED_POWER
@@ -261,6 +264,11 @@ class TermaMoaBlueDevice:
     def device_class(self) -> KtxDeviceClass | None:
         """Device class from the diagnostic characteristic (b8)."""
         return self._device_class
+
+    @property
+    def diagnostics(self) -> Diagnostics | None:
+        """Selected b8 fields (versions, regulator, PID, watchdog)."""
+        return self._diagnostics
 
     @property
     def heating_seconds(self) -> int | None:
@@ -445,6 +453,7 @@ class TermaMoaBlueDevice:
         self._timer_minutes = self._try_decode(raw, RAW_TIMER, decode_timer)
         self._clock = self._try_decode(raw, RAW_CLOCK, decode_clock)
         self._device_class = self._try_decode(raw, RAW_DIAGNOSTIC, decode_device_class)
+        self._diagnostics = self._try_decode(raw, RAW_DIAGNOSTIC, decode_diagnostics)
         self._heating_seconds = self._try_decode(raw, RAW_COUNTER, decode_heating_seconds)
         _LOGGER.debug(
             "Decoded timer %s min, clock %s, device class %s, heating %s s",

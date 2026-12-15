@@ -13,7 +13,9 @@ from homeassistant.components.climate import HVACAction, HVACMode
 from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
 from custom_components.terma_moa_blue.climate import TermaMoaBlueClimate
 from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
+from custom_components.terma_moa_blue.entity import device_info
 from custom_components.terma_moa_blue.sensor import SENSORS, TermaMoaBlueSensor
+from tests.test_protocol import B8_HEATING
 
 CAPTURES = {
     # capture: (room hex, element hex, mode hex)
@@ -181,3 +183,15 @@ def test_schedule_diagnostic_sensors() -> None:
     values = {d.key: TermaMoaBlueSensor(coordinator, d).native_value for d in SENSORS}
     assert values["schedule_early_start"] == 45
     assert values["schedule_last_read"] == datetime(2026, 12, 10, 20, 0, tzinfo=UTC)
+
+
+def test_b8_sensors_and_versions() -> None:
+    coordinator = _coordinator("003-manual-room")
+    device = coordinator.device
+    device._decode_extra({**EXTRA, "diagnostic": bytes.fromhex(B8_HEATING)})
+    values = {d.key: TermaMoaBlueSensor(coordinator, d).native_value for d in SENSORS}
+    assert (values["regulator_fill"], values["calculated_power"]) == (1, 100)
+    assert (values["pid_value"], values["watchdog_resets"]) == (9, 48)
+    info = device_info(coordinator)
+    assert (info.get("sw_version"), info.get("hw_version")) == ("15", "2")
+    assert _sensor_values("003-manual-room")["calculated_power"] is None  # short b8

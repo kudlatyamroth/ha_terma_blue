@@ -12,7 +12,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
 | SPEC-005 | Weekly schedule (read / text field / write) | ✅ Complete (2026-12-15): schedule read + cache + button, sensors, Schedule text field (PL/EN days; edit = upload with full read-back), `program` attribute; calendar removed; S4 passed (capture 020) |
-| SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | ✅ Approved (2026-12-15), step 1 (owner D1, D2) next |
+| SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | 🔨 In progress: step 1 done (capture 021, b8 layout verified), step 2 code done, waiting for deploy (2026-12-15); next: drop `pair()` per connection, then try blutter PR #229 (Dart 3.13) in `local/` |
 
 ## Known Facts About the Hardware
 

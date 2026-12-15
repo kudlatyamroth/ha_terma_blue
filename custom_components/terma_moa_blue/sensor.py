@@ -72,6 +72,27 @@ def _mode_flag_value(device: TermaMoaBlueDevice) -> int | None:
     return None if device.mode_flag is None else int(device.mode_flag)
 
 
+def _b8(
+    key: str,
+    name: str,
+    icon: str,
+    enabled: bool = True,
+    state_class: SensorStateClass = SensorStateClass.MEASUREMENT,
+) -> TermaSensorDescription:
+    def get(device: TermaMoaBlueDevice) -> int | None:
+        return None if device.diagnostics is None else getattr(device.diagnostics, key)
+
+    return TermaSensorDescription(
+        key=key,
+        name=name,
+        icon=icon,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=enabled,
+        state_class=state_class,
+        value_fn=get,
+    )
+
+
 def _diagnostic(
     key: str, name: str, icon: str, fn: Callable[[TermaMoaBlueDevice], str | int | None]
 ):
@@ -180,6 +201,17 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
         "device_class", "Device Class", "mdi:information-outline", lambda d: d.device_class
     ),
     _diagnostic("mode_flag", "Mode Bit 7", "mdi:flag-outline", _mode_flag_value),
+    # b8 fields (SPEC-008, capture 021); power has no unit, the app does not state one.
+    _b8("regulator_fill", "Power Regulator Fill", "mdi:pulse"),
+    _b8("calculated_power", "Calculated Power", "mdi:flash"),
+    _b8("pid_value", "PID Value", "mdi:tune-variant", enabled=False),
+    _b8(
+        "watchdog_resets",
+        "Watchdog Resets",
+        "mdi:restart-alert",
+        enabled=False,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+    ),
     # Raw payloads for captures (docs/protocol/captures/), hex with spaces.
     _diagnostic("raw_room", "Raw Room Payload", "mdi:hexadecimal", _raw_value(RAW_ROOM)),
     _diagnostic("raw_element", "Raw Element Payload", "mdi:hexadecimal", _raw_value(RAW_ELEMENT)),

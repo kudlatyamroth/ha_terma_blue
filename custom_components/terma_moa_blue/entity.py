@@ -11,11 +11,15 @@ from .coordinator import TermaMoaBlueCoordinator
 
 def device_info(coordinator: TermaMoaBlueCoordinator) -> DeviceInfo:
     """Device registry info for the heater behind this coordinator."""
+    # Entities are created after the first poll, so b8 versions are known here.
+    diagnostics = coordinator.device.diagnostics
     return DeviceInfo(
         identifiers={(DOMAIN, coordinator.device.address)},
         name=coordinator.device.name,
         manufacturer=MANUFACTURER,
         model=MODEL,
+        sw_version=None if diagnostics is None else str(diagnostics.software_version),
+        hw_version=None if diagnostics is None else str(diagnostics.hardware_version),
     )
 
 

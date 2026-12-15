@@ -81,9 +81,11 @@ minute of the screenshot.
 
 ## 7. Step-by-Step Checklist
 
-- [ ] **Step 1:** D1, D2 (owner) → capture 021, `KTX4_BLE.md` statuses; drop fields that do not
-      match or never change.
-- [ ] **Step 2:** `decode_diagnostics` + tests, device info versions, sensors; deploy; compare.
+- [x] **Step 1:** (2026-12-15, capture 021; D2 = the stale app screen of the 00:17 read, not
+      heating) D1, D2 (owner) → capture 021, `KTX4_BLE.md` statuses; drop fields that do not
+      match or never change. Result: all proposed fields verified; 26 is 0/1 (heating flag?),
+      27 = 0–100 (no unit, probably %), PID changes while heating (keep, disabled by default).
+- [ ] **Step 2:** (code 2026-12-15, 302 tests; versions read at setup, a firmware update shows after a reload; waiting for deploy) `decode_diagnostics` + tests, device info versions, sensors; deploy; compare.
 - [ ] **Step 3:** LESSONS + STATUS, retro.
 
 ## 8. Retro

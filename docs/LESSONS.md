@@ -128,3 +128,8 @@ _(empty)_
   - *Root Cause:* the app sends packets on request and never reads the schedule back, so its code proves the request flow but not the result.
   - *Rule / Fix:* after a multi-packet write, read the full data back and compare byte by byte; log the previous value first so it can be restored by hand. Capture 020 passed on the first try and verified the notification format at the same time.
 
+- **The heater can hold a dead Bluetooth connection (2026-12-15, capture 021)**
+  - *Symptom:* the heater showed an active Bluetooth connection, but neither HA nor the app could connect.
+  - *Root Cause:* unknown (only one connection at a time; a client that went away without disconnecting is likely).
+  - *Rule / Fix:* a short power cycle frees it; A survives, but counter B resets to 0 and b8 14–15 counts up, so note power cycles in captures before reading anything into those fields.
+

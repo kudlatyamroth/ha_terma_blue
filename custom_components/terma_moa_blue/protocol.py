@@ -85,6 +85,21 @@ class KtxDeviceClass(StrEnum):
     SECOND = "second"
 
 
+DIAGNOSTIC_LENGTH = 44
+
+
+@dataclass(frozen=True)
+class Diagnostics:
+    """Fields of b8 shown in HA; layout verified on three app screens (capture 021)."""
+
+    hardware_version: int  # byte 0
+    software_version: int  # byte 1
+    watchdog_resets: int  # bytes 20-21
+    regulator_fill: int  # byte 26, 0 or 1 so far
+    calculated_power: int  # byte 27, 0-100 so far (unit not stated by the app)
+    pid_value: int  # byte 34
+
+
 @dataclass(frozen=True)
 class TemperaturePair:
     """Current and target temperature in °C from one temperature characteristic."""
@@ -152,6 +167,20 @@ def decode_device_class(data: bytes) -> KtxDeviceClass:
     if not data:
         raise ValueError("diagnostic payload is empty")
     return KtxDeviceClass.SECOND if data[0] & 0x0F == 0x0F else KtxDeviceClass.FIRST
+
+
+def decode_diagnostics(data: bytes) -> Diagnostics:
+    """Decode the b8 fields of `Diagnostics` (uint8 / uint16 BE)."""
+    if len(data) < DIAGNOSTIC_LENGTH:
+        raise ValueError(f"diagnostic payload too short: {data.hex(' ')!r}")
+    return Diagnostics(
+        hardware_version=data[0],
+        software_version=data[1],
+        watchdog_resets=int.from_bytes(data[20:22], "big"),
+        regulator_fill=data[26],
+        calculated_power=data[27],
+        pid_value=data[34],
+    )
 
 
 def decode_heating_seconds(data: bytes) -> int:

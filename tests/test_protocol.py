@@ -21,6 +21,7 @@ from custom_components.terma_moa_blue.protocol import (
     clock_in_sync,
     decode_clock,
     decode_device_class,
+    decode_diagnostics,
     decode_heating_seconds,
     decode_mode,
     decode_mode_flag,
@@ -260,3 +261,28 @@ def test_counter_reset_payload() -> None:
 )
 def test_clock_in_sync(clock: DeviceClock, now: datetime, in_sync: bool) -> None:
     assert clock_in_sync(clock, now) is in_sync
+
+
+# Capture 021: app screen (heating, PID 9) and the 00:17 screen (not heating, PID 21).
+B8_HEATING = (
+    "02 0f 00 00 0a 00 00 0e 00 00 00 00 00 00 00 22 00 00 00 00 00 30 02 3f "
+    "01 1b 01 64 02 58 02 12 01 0c 09 00 00 41 04 d0 d1 01 00 53"
+)
+B8_IDLE = (
+    "02 0f 00 00 0a 00 00 0e 00 00 00 00 00 00 00 21 00 00 00 00 00 30 02 3f "
+    "01 1b 00 00 00 00 00 e8 00 e1 15 00 00 81 04 cf 61 01 00 00"
+)
+
+
+@pytest.mark.parametrize(
+    ("hex_", "fill", "power", "pid"), [(B8_HEATING, 1, 100, 9), (B8_IDLE, 0, 0, 21)]
+)
+def test_diagnostics(hex_: str, fill: int, power: int, pid: int) -> None:
+    d = decode_diagnostics(bytes.fromhex(hex_))
+    assert (d.hardware_version, d.software_version, d.watchdog_resets) == (2, 15, 48)
+    assert (d.regulator_fill, d.calculated_power, d.pid_value) == (fill, power, pid)
+
+
+def test_diagnostics_too_short() -> None:
+    with pytest.raises(ValueError, match="too short"):
+        decode_diagnostics(bytes.fromhex("0f00"))
