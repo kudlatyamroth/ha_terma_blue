@@ -8,12 +8,12 @@
         "data": {
           "address": "Device"
         },
-        "description": "Select your Terma MOA Blue heating element"
+        "description": "Select your Terma Blue heater"
       }
     },
     "abort": {
       "already_configured": "This device is already configured",
-      "no_devices_found": "No Terma MOA Blue devices found"
+      "no_devices_found": "No Terma Blue heaters found"
     }
   },
   "entity": {
@@ -73,7 +73,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Terma KTX 4 Blue options",
+        "title": "Terma Blue options",
         "data": {
           "rated_power": "Rated power",
           "schedule_interval": "Schedule refresh interval"

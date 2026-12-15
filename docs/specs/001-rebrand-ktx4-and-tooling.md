@@ -142,7 +142,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
 - [x] **Step 2:** (2026-12-15, 302 tests; manifest `domain` / `loggers` changed here too, HA needs them to match the directory) Rename directory, domain, classes, `device_info` helper, comments to English.
       Also update `custom_components.terma_moa_blue` imports in `tests/`.
 - [x] **Step 0:** owner chose the domain `terma_blue` (2026-12-15).
-- [ ] **Step 3:** `manifest.json`, `hacs.json`, `strings.json`, `en.json`, new `pl.json`, remove `cs.json`.
+- [x] **Step 3:** (2026-12-16, 302 tests; repo `kudlatyamroth/ha_terma_blue`; `strings.json` = `en.json` now, it lacked the entity and service texts; `pl.json` already existed) `manifest.json`, `hacs.json`, `strings.json`, `en.json`, new `pl.json`, remove `cs.json`.
 - [ ] **Step 3b:** manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
 - [ ] **Step 4:** Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
       EXAMPLES into README.

@@ -8,12 +8,12 @@
         "data": {
           "address": "Urządzenie"
         },
-        "description": "Wybierz swój grzejnik Terma KTX 4 Blue"
+        "description": "Wybierz swój grzejnik Terma Blue"
       }
     },
     "abort": {
       "already_configured": "To urządzenie jest już skonfigurowane",
-      "no_devices_found": "Nie znaleziono urządzeń Terma KTX 4 Blue"
+      "no_devices_found": "Nie znaleziono grzejników Terma Blue"
     }
   },
   "entity": {
@@ -73,7 +73,7 @@
   "options": {
     "step": {
       "init": {
-        "title": "Opcje Terma KTX 4 Blue",
+        "title": "Opcje Terma Blue",
         "data": {
           "rated_power": "Moc znamionowa",
           "schedule_interval": "Odświeżanie harmonogramu"

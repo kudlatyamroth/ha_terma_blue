@@ -8,18 +8,72 @@
         "data": {
           "address": "Device"
         },
-        "description": "Select your Terma MOA Blue heating element"
+        "description": "Select your Terma Blue heater"
       }
     },
     "abort": {
       "already_configured": "This device is already configured",
-      "no_devices_found": "No Terma MOA Blue devices found"
+      "no_devices_found": "No Terma Blue heaters found"
+    }
+  },
+  "entity": {
+    "climate": {
+      "room_climate": {
+        "name": "Room Temperature",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "schedule": "Schedule",
+              "timer": "Timer"
+            }
+          }
+        }
+      },
+      "element_climate": {
+        "name": "Element Temperature",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "manual": "Manual",
+              "schedule": "Schedule",
+              "timer": "Timer"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "current_room_temperature": {
+        "name": "Current Room Temperature"
+      },
+      "target_room_temperature": {
+        "name": "Target Room Temperature"
+      },
+      "current_element_temperature": {
+        "name": "Current Element Temperature"
+      },
+      "target_element_temperature": {
+        "name": "Target Element Temperature"
+      },
+      "operating_mode": {
+        "name": "Operating Mode"
+      }
+    },
+    "select": {
+      "after_timer": {
+        "name": "After Timer",
+        "state": {
+          "return_to_previous": "Return to the previous mode",
+          "turn_off": "Turn off"
+        }
+      }
     }
   },
   "options": {
     "step": {
       "init": {
-        "title": "Terma KTX 4 Blue options",
+        "title": "Terma Blue options",
         "data": {
           "rated_power": "Rated power",
           "schedule_interval": "Schedule refresh interval"
@@ -28,6 +82,34 @@
           "rated_power": "Rated power of your heating element, 120–1000 W (default 200). Find it on the element, the invoice, or the radiator's selection table. Energy = heating time × rated power.",
           "schedule_interval": "Hours between reads of the weekly schedule from the heater, 0–336 h (up to 2 weeks, default 72). 0 = only with the Refresh Schedule button. A read keeps the heater busy for about 2 seconds."
         }
+      }
+    }
+  },
+  "services": {
+    "start_timer": {
+      "name": "Start timer",
+      "description": "Heat for a number of minutes. The room thermostat starts a room timer (15–30 °C), the element thermostat an element timer (30–60 °C).",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "Timer length, 1–240 minutes."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Setpoint during the timer, whole degrees."
+        },
+        "at_end": {
+          "name": "At the end",
+          "description": "What the heater does when the timer ends."
+        }
+      }
+    }
+  },
+  "selector": {
+    "at_end": {
+      "options": {
+        "return_to_previous": "Return to the previous mode",
+        "turn_off": "Turn off"
       }
     }
   }

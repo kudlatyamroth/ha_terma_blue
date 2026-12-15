@@ -1,19 +1,25 @@
 {
   "domain": "terma_blue",
-  "name": "Terma MOA Blue",
+  "name": "Terma Blue",
   "bluetooth": [
     {
-      "local_name": "MOA Blue*"
+      "local_name": "KTX4*"
+    },
+    {
+      "local_name": "KTX 4*"
+    },
+    {
+      "local_name": "MOA*"
     }
   ],
-  "codeowners": ["@johnfromul"],
+  "codeowners": ["@kudlatyamroth"],
   "config_flow": true,
   "dependencies": ["bluetooth"],
-  "documentation": "https://github.com/johnfromul/terma_moa_blue",
+  "documentation": "https://github.com/kudlatyamroth/ha_terma_blue",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/johnfromul/terma_moa_blue/issues",
+  "issue_tracker": "https://github.com/kudlatyamroth/ha_terma_blue/issues",
   "loggers": ["custom_components.terma_blue"],
   "requirements": ["bleak>=0.21.0", "bleak-retry-connector>=3.1.0"],
-  "version": "1.1.0"
+  "version": "0.1.0"
 }
