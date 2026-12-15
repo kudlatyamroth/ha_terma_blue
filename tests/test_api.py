@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import datetime
+from types import SimpleNamespace
 
 import pytest
 from bleak.backends.device import BLEDevice
@@ -17,8 +18,9 @@ from custom_components.terma_blue.const import (
     CHAR_MODE,
     CHAR_ROOM_TEMP,
     CHAR_TIMER,
+    SERVICE_V2_UUID,
 )
-from custom_components.terma_blue.protocol import DeviceClock, KtxDeviceClass, KtxMode
+from custom_components.terma_blue.protocol import DeviceClock, KtxDeviceClass, KtxMode, Support
 
 
 @pytest.fixture(autouse=True)
@@ -190,3 +192,19 @@ def test_heating_energy_from_counter_and_rated_power() -> None:
     assert device.heating_energy_kwh == 2.996  # 14.98 h × 200 W
     device.rated_power_w = 120
     assert device.heating_energy_kwh == 1.798
+
+
+class _V2Client(_WritingClient):
+    """Has the V2 service (D97302C1), like a heater with V2 firmware."""
+
+    services = SimpleNamespace(
+        get_service=lambda uuid: object() if uuid == SERVICE_V2_UUID else None
+    )
+
+
+def test_v2_heater_is_read_only_and_keeps_its_clock() -> None:
+    client = _V2Client(dict(POLL_VALUES))
+    device = _poll(client)
+    assert device.protocol_v2 is True
+    assert device.support is Support.READ_ONLY
+    assert client.writes == []

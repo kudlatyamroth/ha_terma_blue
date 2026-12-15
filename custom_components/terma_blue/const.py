@@ -3,10 +3,12 @@
 DOMAIN = "terma_blue"
 
 MANUFACTURER = "Terma"
-MODEL = "KTX 4 Blue"
 
 # BLE service and characteristic UUIDs (docs/protocol/KTX4_BLE.md)
 SERVICE_UUID = "d97352b0-d19e-11e2-9e96-0800200c9a66"
+# Present only on V2 firmware (new app: HeaterProtocol.forSession picks codec V2), APP_ANALYSIS.md
+SERVICE_V2_UUID = "d97302c1-d19e-11e2-9e96-0800200c9a66"
+TERMA_MAC_PREFIX = "CC:22:37:1"  # the new app's scan filter; does not tell the model
 CHAR_ROOM_TEMP = "d97352b1-d19e-11e2-9e96-0800200c9a66"
 CHAR_ELEMENT_TEMP = "d97352b2-d19e-11e2-9e96-0800200c9a66"
 CHAR_MODE = "d97352b3-d19e-11e2-9e96-0800200c9a66"

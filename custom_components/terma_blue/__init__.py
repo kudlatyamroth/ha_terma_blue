@@ -19,9 +19,9 @@ from .const import (
     DEFAULT_SCHEDULE_INTERVAL,
     DOMAIN,
     MANUFACTURER,
-    MODEL,
 )
 from .coordinator import STORAGE_VERSION, TermaBlueCoordinator
+from .protocol import model_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,7 +71,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         identifiers={(DOMAIN, address)},
         name=entry.title,
         manufacturer=MANUFACTURER,
-        model=MODEL,
+        model=model_name(coordinator.device.name),
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

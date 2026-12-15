@@ -143,7 +143,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
       Also update `custom_components.terma_moa_blue` imports in `tests/`.
 - [x] **Step 0:** owner chose the domain `terma_blue` (2026-12-15).
 - [x] **Step 3:** (2026-12-16, 302 tests; repo `kudlatyamroth/ha_terma_blue`; `strings.json` = `en.json` now, it lacked the entity and service texts; `pl.json` already existed) `manifest.json`, `hacs.json`, `strings.json`, `en.json`, new `pl.json`, remove `cs.json`.
-- [ ] **Step 3b:** manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
+- [ ] **Step 3b:** (code 2026-12-16, 311 tests; `protocol.support_level` + `model_name`, V2 seen from the GATT services of each connection, issue `support_<entry>`, writes refused in `coordinator.async_write`, clock sync skipped; waiting for the migration deploy) manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
 - [ ] **Step 4:** Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
       EXAMPLES into README.
 - [ ] **Step 5:** Rewrite `README.md`, `info.md`, `CHANGELOG.md`; untested-models warning at the top, "Help add your heater" section.

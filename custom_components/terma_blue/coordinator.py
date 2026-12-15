@@ -11,6 +11,7 @@ from typing import Any
 from bleak.backends.device import BLEDevice
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_point_in_time
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -25,7 +26,7 @@ from .const import (
     SCHEDULE_RETRY_DELAY,
     UPDATE_INTERVAL,
 )
-from .protocol import ELEMENT_MODES, MANUAL_MODES, SETTABLE_MODES, TIMER_MODES, KtxMode
+from .protocol import ELEMENT_MODES, MANUAL_MODES, SETTABLE_MODES, TIMER_MODES, KtxMode, Support
 from .schedule import Slot
 from .status import next_refresh
 
@@ -90,6 +91,8 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
             update_interval=timedelta(seconds=interval_with_jitter),
         )
         self.device = TermaBlueDevice(ble_device)
+        self._entry_id = entry_id
+        self._support: Support | None = None  # last state shown as a Repairs issue
         self.schedule_interval: timedelta | None = None
         self.set_schedule_interval(schedule_interval_hours)
         self._store: Store[dict[str, Any]] = Store(
@@ -154,6 +157,11 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
         A confirmed write already refreshed the state from its read-back; a failed or
         unconfirmed one triggers a poll so the UI shows the real state, then re-raises.
         """
+        if self.device.support is Support.READ_ONLY:
+            raise ServiceValidationError(
+                "Writes are not supported for this heater yet (V2 firmware or second device "
+                'class); see the README, section "Help add your heater"'
+            )
         try:
             await write(*args, **kwargs)
         except HomeAssistantError:
@@ -263,6 +271,7 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
         if self.timer_previous is not None and mode is not None and mode not in TIMER_MODES:
             await self._async_save_timer(None)  # the timer ended (or was stopped elsewhere)
         self._track_timer_and_schedule()
+        self._update_support_issue()
 
         if not read_schedule:
             return
@@ -273,6 +282,26 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
             await self._async_save_schedule()
         else:
             self._schedule_retry_at = now + timedelta(seconds=SCHEDULE_RETRY_DELAY)
+
+    def _update_support_issue(self) -> None:
+        """One Repairs issue per entry while the heater is not the tested kind."""
+        support = self.device.support
+        if support is self._support:
+            return
+        self._support = support
+        issue_id = f"support_{self._entry_id}"
+        if support is Support.TESTED:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=f"support_{support}",
+            translation_placeholders={"name": self.device.name},
+        )
 
     async def async_shutdown(self) -> None:
         """Shutdown the coordinator."""

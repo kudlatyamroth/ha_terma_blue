@@ -112,5 +112,15 @@
         "turn_off": "Turn off"
       }
     }
+  },
+  "issues": {
+    "support_untested": {
+      "title": "{name}: model not tested",
+      "description": "This integration is tested only with the Terma KTX 4 Blue. {name} looks like another Terma Blue model; MOA Blue should work in theory but is not confirmed. Everything stays enabled. Please report what works and what does not (README, section \"Help add your heater\")."
+    },
+    "support_read_only": {
+      "title": "{name}: read-only, protocol variant not supported",
+      "description": "{name} uses a protocol variant the integration does not support yet (V2 firmware or a second-class device). Readings use the KTX 4 decoding and may be wrong; all writes (mode, temperature, timer, schedule, clock) are blocked. To help add support, see the README, section \"Help add your heater\"."
+    }
   }
 }

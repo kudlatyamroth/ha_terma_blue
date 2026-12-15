@@ -15,7 +15,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from custom_components.terma_blue.api import TermaBlueDevice
 from custom_components.terma_blue.climate import TermaBlueClimate
 from custom_components.terma_blue.coordinator import TermaBlueCoordinator
-from custom_components.terma_blue.protocol import KtxMode
+from custom_components.terma_blue.protocol import KtxMode, Support
 from custom_components.terma_blue.select import TermaModeSelect
 
 STATES = {
@@ -165,6 +165,7 @@ def test_coordinator_refreshes_after_a_failed_write() -> None:
         async_request_refresh=lambda: _record(calls, "refresh"),
         async_update_listeners=lambda: calls.append("listeners"),
         _track_timer_and_schedule=lambda: calls.append("track"),
+        device=SimpleNamespace(support=Support.TESTED),
     )
     with pytest.raises(HomeAssistantError, match="did not confirm"):
         asyncio.run(
@@ -185,6 +186,7 @@ def test_coordinator_updates_listeners_after_a_confirmed_write() -> None:
         async_request_refresh=lambda: _record(calls, "refresh"),
         async_update_listeners=lambda: calls.append("listeners"),
         _track_timer_and_schedule=lambda: calls.append("track"),
+        device=SimpleNamespace(support=Support.TESTED),
     )
 
     async def ok(mode: KtxMode) -> None:
@@ -341,3 +343,43 @@ def test_start_timer_action_defaults_from_settings() -> None:
     coordinator.timer_turn_off = True
     asyncio.run(_climate(coordinator, room=False).async_start_timer(minutes=15))
     assert coordinator.writes == [("coordinator.start_timer", (15, 45, True), {"turn_off": True})]
+
+
+def test_read_only_heater_refuses_writes() -> None:
+    calls: list[str] = []
+    fake = SimpleNamespace(device=SimpleNamespace(support=Support.READ_ONLY))
+
+    async def write(mode: KtxMode) -> None:
+        calls.append("write")
+
+    with pytest.raises(ServiceValidationError, match="not supported for this heater"):
+        asyncio.run(
+            TermaBlueCoordinator.async_write(cast(TermaBlueCoordinator, fake), write, KtxMode.OFF)
+        )
+    assert calls == []
+
+
+def test_support_issue_follows_the_heater(monkeypatch: pytest.MonkeyPatch) -> None:
+    events: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        "custom_components.terma_blue.coordinator.ir.async_create_issue",
+        lambda hass, domain, issue_id, **kw: events.append(("create", kw["translation_key"])),
+    )
+    monkeypatch.setattr(
+        "custom_components.terma_blue.coordinator.ir.async_delete_issue",
+        lambda hass, domain, issue_id: events.append(("delete", issue_id)),
+    )
+    device = SimpleNamespace(support=Support.UNTESTED, name="MOA Blue")
+    fake = SimpleNamespace(hass=None, device=device, _entry_id="e1", _support=None)
+    coordinator = cast(TermaBlueCoordinator, fake)
+    TermaBlueCoordinator._update_support_issue(coordinator)
+    TermaBlueCoordinator._update_support_issue(coordinator)  # unchanged: no new issue
+    device.support = Support.READ_ONLY
+    TermaBlueCoordinator._update_support_issue(coordinator)
+    device.support = Support.TESTED
+    TermaBlueCoordinator._update_support_issue(coordinator)
+    assert events == [
+        ("create", "support_untested"),
+        ("create", "support_read_only"),
+        ("delete", "support_e1"),
+    ]

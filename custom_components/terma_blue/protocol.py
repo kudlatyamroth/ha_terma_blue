@@ -85,6 +85,36 @@ class KtxDeviceClass(StrEnum):
     SECOND = "second"
 
 
+class Support(StrEnum):
+    """How far the integration supports a heater (SPEC-001 step 3b)."""
+
+    TESTED = "tested"  # KTX 4 Blue, V1 firmware, first class
+    UNTESTED = "untested"  # another name, V1, first class: everything on, warning only
+    READ_ONLY = "read_only"  # V2 firmware or second class: writes refused
+
+
+TESTED_NAMES = ("KTX4", "KTX 4")
+
+
+def support_level(
+    name: str, protocol_v2: bool | None, device_class: KtxDeviceClass | None
+) -> Support:
+    """V2 or second class (heater target 0-100, not °C) → read-only; unknown values count as V1."""
+    if protocol_v2 or device_class is KtxDeviceClass.SECOND:
+        return Support.READ_ONLY
+    if any(marker in name.upper() for marker in TESTED_NAMES):
+        return Support.TESTED
+    return Support.UNTESTED
+
+
+def model_name(name: str) -> str:
+    """Device registry model from the advertised name."""
+    upper = name.upper()
+    if any(marker in upper for marker in TESTED_NAMES):
+        return "KTX 4 Blue"
+    return "MOA Blue" if "MOA" in upper else "Terma Blue heater"
+
+
 DIAGNOSTIC_LENGTH = 44
 
 

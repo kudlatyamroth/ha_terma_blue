@@ -30,6 +30,7 @@ from .const import (
     MIN_RATED_POWER,
     MIN_SCHEDULE_INTERVAL,
     SERVICE_UUID,
+    TERMA_MAC_PREFIX,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -151,6 +152,13 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 is_terma_device = True
                 _LOGGER.info(
                     "Found Terma device by SERVICE UUID: %s (%s)",
+                    discovery_info.name,
+                    discovery_info.address,
+                )
+            elif discovery_info.address.upper().startswith(TERMA_MAC_PREFIX):
+                is_terma_device = True
+                _LOGGER.info(
+                    "Found Terma device by address: %s (%s)",
                     discovery_info.name,
                     discovery_info.address,
                 )

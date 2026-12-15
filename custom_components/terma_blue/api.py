@@ -32,6 +32,7 @@ from .const import (
     CHAR_SEND_DATA,
     CHAR_TIMER,
     DEFAULT_RATED_POWER,
+    SERVICE_V2_UUID,
 )
 from .protocol import (
     COUNTER_RESET,
@@ -49,6 +50,7 @@ from .protocol import (
     Diagnostics,
     KtxDeviceClass,
     KtxMode,
+    Support,
     clock_in_sync,
     decode_clock,
     decode_device_class,
@@ -62,6 +64,7 @@ from .protocol import (
     encode_mode,
     encode_temperature,
     encode_timer,
+    support_level,
     timer_mode,
 )
 from .schedule import (
@@ -188,6 +191,7 @@ class TermaBlueDevice:
         self._device_class: KtxDeviceClass | None = None
         self._diagnostics: Diagnostics | None = None
         self._heating_seconds: int | None = None
+        self.protocol_v2: bool | None = None  # V2 service seen on the last connection
         # Rated power of the element in W (from the config entry options), for energy.
         self.rated_power_w: int = DEFAULT_RATED_POWER
         # Weekly schedule: raw 340-byte payload + early start, decoded week (None if invalid).
@@ -269,6 +273,11 @@ class TermaBlueDevice:
     def diagnostics(self) -> Diagnostics | None:
         """Selected b8 fields (versions, regulator, PID, watchdog)."""
         return self._diagnostics
+
+    @property
+    def support(self) -> Support:
+        """Tested / untested / read-only, from the name, V2 service and device class."""
+        return support_level(self.name, self.protocol_v2, self._device_class)
 
     @property
     def heating_seconds(self) -> int | None:
@@ -355,6 +364,10 @@ class TermaBlueDevice:
         schedule_ok = False
 
         async def read_state(client: BleakClient) -> None:
+            services = getattr(client, "services", None)  # test fakes have none
+            self.protocol_v2 = services is not None and (
+                services.get_service(SERVICE_V2_UUID) is not None
+            )
             room = bytes(await client.read_gatt_char(CHAR_ROOM_TEMP))
             element = bytes(await client.read_gatt_char(CHAR_ELEMENT_TEMP))
             mode = bytes(await client.read_gatt_char(CHAR_MODE))
@@ -368,7 +381,8 @@ class TermaBlueDevice:
             _LOGGER.debug("Raw %s", " | ".join(f"{k}: {v.hex(' ')}" for k, v in raw.items()))
             self._decode(room, element, mode)
             self._decode_extra(raw)
-            if self._clock is not None:  # never write the clock blind (b5 read failed)
+            # never write the clock blind (b5 read failed) or to a read-only heater
+            if self._clock is not None and self.support is not Support.READ_ONLY:
                 try:
                     await self._sync_clock(client, dt_util.now())
                 except (WriteNotConfirmedError, *BLE_ERRORS) as err:

@@ -112,5 +112,15 @@
         "turn_off": "Wyłącz"
       }
     }
+  },
+  "issues": {
+    "support_untested": {
+      "title": "{name}: model nietestowany",
+      "description": "Integracja jest testowana tylko z Terma KTX 4 Blue. {name} wygląda na inny model Terma Blue; MOA Blue teoretycznie powinien działać, ale nie jest to potwierdzone. Wszystko pozostaje włączone. Zgłoś, co działa, a co nie (README, sekcja „Help add your heater”)."
+    },
+    "support_read_only": {
+      "title": "{name}: tylko odczyt, nieobsługiwany wariant protokołu",
+      "description": "{name} używa wariantu protokołu, którego integracja jeszcze nie obsługuje (oprogramowanie V2 albo urządzenie drugiej klasy). Odczyty używają dekodowania KTX 4 i mogą być błędne; wszystkie zapisy (tryb, temperatura, timer, harmonogram, zegar) są zablokowane. Jak pomóc dodać obsługę: README, sekcja „Help add your heater”."
+    }
   }
 }

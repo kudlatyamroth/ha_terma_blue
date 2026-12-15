@@ -17,6 +17,7 @@ from custom_components.terma_blue.protocol import (
     DeviceClock,
     KtxDeviceClass,
     KtxMode,
+    Support,
     TemperaturePair,
     clock_in_sync,
     decode_clock,
@@ -31,6 +32,8 @@ from custom_components.terma_blue.protocol import (
     encode_mode,
     encode_temperature,
     encode_timer,
+    model_name,
+    support_level,
     timer_mode,
 )
 
@@ -286,3 +289,25 @@ def test_diagnostics(hex_: str, fill: int, power: int, pid: int) -> None:
 def test_diagnostics_too_short() -> None:
     with pytest.raises(ValueError, match="too short"):
         decode_diagnostics(bytes.fromhex("0f00"))
+
+
+@pytest.mark.parametrize(
+    ("name", "v2", "device_class", "support"),
+    [
+        ("KTX4 Blue TERMA", False, KtxDeviceClass.FIRST, Support.TESTED),
+        ("KTX4 Blue TERMA", None, None, Support.TESTED),  # unknown yet = V1, first class
+        ("MOA Blue", False, KtxDeviceClass.FIRST, Support.UNTESTED),
+        ("KTX4 Blue TERMA", True, KtxDeviceClass.FIRST, Support.READ_ONLY),
+        ("KTX4 Blue TERMA", False, KtxDeviceClass.SECOND, Support.READ_ONLY),
+    ],
+)
+def test_support_level(
+    name: str, v2: bool | None, device_class: KtxDeviceClass | None, support: Support
+) -> None:
+    assert support_level(name, v2, device_class) is support
+
+
+def test_model_name() -> None:
+    assert model_name("KTX4 Blue TERMA") == "KTX 4 Blue"
+    assert model_name("MOA Blue 1") == "MOA Blue"
+    assert model_name("Terma (CC:22:37:10:00:00)") == "Terma Blue heater"
