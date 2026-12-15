@@ -5,8 +5,8 @@ from __future__ import annotations
 import probatio
 import pytest
 
-from custom_components.terma_moa_blue.config_flow import OPTIONS_SCHEMA
-from custom_components.terma_moa_blue.const import CONF_RATED_POWER, CONF_SCHEDULE_INTERVAL
+from custom_components.terma_blue.config_flow import OPTIONS_SCHEMA
+from custom_components.terma_blue.const import CONF_RATED_POWER, CONF_SCHEDULE_INTERVAL
 
 
 def test_defaults() -> None:

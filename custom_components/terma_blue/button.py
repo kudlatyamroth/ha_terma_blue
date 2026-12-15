@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
 
 
@@ -19,7 +19,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the button."""
-    coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
             TermaRefreshScheduleButton(coordinator),
@@ -35,7 +35,7 @@ class TermaRefreshScheduleButton(TermaEntity, ButtonEntity):
     _attr_name = "Refresh Schedule"
     _attr_icon = "mdi:calendar-refresh"
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator) -> None:
         """Initialize the button."""
         super().__init__(coordinator, "refresh_schedule")
 
@@ -53,7 +53,7 @@ class TermaStopTimerButton(TermaEntity, ButtonEntity):
     _attr_name = "Stop Timer"
     _attr_icon = "mdi:timer-off-outline"
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator) -> None:
         """Initialize the button."""
         super().__init__(coordinator, "stop_timer")
 
@@ -72,7 +72,7 @@ class TermaResetCounterButton(TermaEntity, ButtonEntity):
     _attr_icon = "mdi:counter"
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator) -> None:
         """Initialize the button."""
         super().__init__(coordinator, "reset_heating_counter")
 

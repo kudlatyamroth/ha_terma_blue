@@ -1,4 +1,4 @@
-"""Terma MOA Blue integration for Home Assistant."""
+"""Terma Blue integration for Home Assistant."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from .const import (
     MANUFACTURER,
     MODEL,
 )
-from .coordinator import STORAGE_VERSION, TermaMoaBlueCoordinator
+from .coordinator import STORAGE_VERSION, TermaBlueCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -36,15 +36,15 @@ PLATFORMS: list[Platform] = [
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Set up Terma MOA Blue from a config entry."""
+    """Set up Terma Blue from a config entry."""
     address = entry.data["address"]
 
     ble_device = bluetooth.async_ble_device_from_address(hass, address.upper(), connectable=True)
     if not ble_device:
-        raise ConfigEntryNotReady(f"Could not find Terma MOA Blue device with address {address}")
+        raise ConfigEntryNotReady(f"Could not find Terma Blue device with address {address}")
 
     # Options changes reload the entry (OptionsFlowWithReload), so reading them once here is enough.
-    coordinator = TermaMoaBlueCoordinator(
+    coordinator = TermaBlueCoordinator(
         hass,
         ble_device,
         entry_id=entry.entry_id,
@@ -82,7 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
+        coordinator: TermaBlueCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.async_shutdown()
 
     return unload_ok

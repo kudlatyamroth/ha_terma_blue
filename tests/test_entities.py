@@ -10,11 +10,11 @@ import pytest
 from bleak.backends.device import BLEDevice
 from homeassistant.components.climate import HVACAction, HVACMode
 
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.climate import TermaMoaBlueClimate
-from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
-from custom_components.terma_moa_blue.entity import device_info
-from custom_components.terma_moa_blue.sensor import SENSORS, TermaMoaBlueSensor
+from custom_components.terma_blue.api import TermaBlueDevice
+from custom_components.terma_blue.climate import TermaBlueClimate
+from custom_components.terma_blue.coordinator import TermaBlueCoordinator
+from custom_components.terma_blue.entity import device_info
+from custom_components.terma_blue.sensor import SENSORS, TermaBlueSensor
 from tests.test_protocol import B8_HEATING
 
 CAPTURES = {
@@ -39,18 +39,18 @@ EXTRA = {
 }
 
 
-def _coordinator(capture: str) -> TermaMoaBlueCoordinator:
-    device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+def _coordinator(capture: str) -> TermaBlueCoordinator:
+    device = TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
     room, element, mode = (bytes.fromhex(h) for h in CAPTURES[capture])
     device.raw = {"room": room, "element": element, "mode": mode, **EXTRA}
     device._decode(room, element, mode)
     device._decode_extra(device.raw)
-    return cast(TermaMoaBlueCoordinator, SimpleNamespace(device=device, timer_end=None))
+    return cast(TermaBlueCoordinator, SimpleNamespace(device=device, timer_end=None))
 
 
 def _sensor_values(capture: str) -> dict[str, object]:
     coordinator = _coordinator(capture)
-    return {d.key: TermaMoaBlueSensor(coordinator, d).native_value for d in SENSORS}
+    return {d.key: TermaBlueSensor(coordinator, d).native_value for d in SENSORS}
 
 
 @pytest.mark.parametrize(
@@ -67,12 +67,12 @@ def _sensor_values(capture: str) -> dict[str, object]:
 )
 def test_climate_hvac_mode(capture: str, room_mode: HVACMode, element_mode: HVACMode) -> None:
     coordinator = _coordinator(capture)
-    assert TermaMoaBlueClimate(coordinator, use_room_temp=True).hvac_mode is room_mode
-    assert TermaMoaBlueClimate(coordinator, use_room_temp=False).hvac_mode is element_mode
+    assert TermaBlueClimate(coordinator, use_room_temp=True).hvac_mode is room_mode
+    assert TermaBlueClimate(coordinator, use_room_temp=False).hvac_mode is element_mode
 
 
 def test_room_climate_values_capture_003() -> None:
-    climate = TermaMoaBlueClimate(_coordinator("003-manual-room"), use_room_temp=True)
+    climate = TermaBlueClimate(_coordinator("003-manual-room"), use_room_temp=True)
     assert climate.native_current_temperature == 23.9
     assert climate.native_target_temperature == 30.0
     assert climate.hvac_action is HVACAction.HEATING
@@ -99,7 +99,7 @@ def test_unknown_mode_sensor_shows_raw_value() -> None:
     device.raw["mode"] = bytes([0x21, 0, 0, 0])
     device._decode(device.raw["room"], device.raw["element"], device.raw["mode"])
     mode_sensor = next(d for d in SENSORS if d.key == "operating_mode")
-    assert TermaMoaBlueSensor(coordinator, mode_sensor).native_value == "unknown_33"
+    assert TermaBlueSensor(coordinator, mode_sensor).native_value == "unknown_33"
 
 
 @pytest.mark.parametrize(
@@ -114,8 +114,8 @@ def test_target_only_for_active_mode(
     capture: str, room_target: float | None, element_target: float | None
 ) -> None:
     coordinator = _coordinator(capture)
-    room = TermaMoaBlueClimate(coordinator, use_room_temp=True)
-    element = TermaMoaBlueClimate(coordinator, use_room_temp=False)
+    room = TermaBlueClimate(coordinator, use_room_temp=True)
+    element = TermaBlueClimate(coordinator, use_room_temp=False)
     assert room.native_target_temperature == room_target
     assert element.native_target_temperature == element_target
     values = _sensor_values(capture)
@@ -124,7 +124,7 @@ def test_target_only_for_active_mode(
 
 
 def test_element_climate_heats_in_element_mode() -> None:
-    element = TermaMoaBlueClimate(_coordinator("008-manual-element"), use_room_temp=False)
+    element = TermaBlueClimate(_coordinator("008-manual-element"), use_room_temp=False)
     assert element.hvac_mode is HVACMode.HEAT
     assert element.native_current_temperature == 42.9
     assert element.hvac_action is HVACAction.HEATING
@@ -162,7 +162,7 @@ def test_unknown_mode_sensor_masks_bit_7() -> None:
     device.raw["mode"] = bytes([0xA1])
     device._decode(device.raw["room"], device.raw["element"], device.raw["mode"])
     mode_sensor = next(d for d in SENSORS if d.key == "operating_mode")
-    assert TermaMoaBlueSensor(coordinator, mode_sensor).native_value == "unknown_33"
+    assert TermaBlueSensor(coordinator, mode_sensor).native_value == "unknown_33"
 
 
 def test_heating_time_and_energy_sensors() -> None:
@@ -180,7 +180,7 @@ def test_schedule_diagnostic_sensors() -> None:
     assert _sensor_values("003-manual-room")["schedule_early_start"] is None
     device.set_schedule(bytes(340), early_start=45)
     device.schedule_last_read = datetime(2026, 12, 10, 20, 0, tzinfo=UTC)
-    values = {d.key: TermaMoaBlueSensor(coordinator, d).native_value for d in SENSORS}
+    values = {d.key: TermaBlueSensor(coordinator, d).native_value for d in SENSORS}
     assert values["schedule_early_start"] == 45
     assert values["schedule_last_read"] == datetime(2026, 12, 10, 20, 0, tzinfo=UTC)
 
@@ -189,7 +189,7 @@ def test_b8_sensors_and_versions() -> None:
     coordinator = _coordinator("003-manual-room")
     device = coordinator.device
     device._decode_extra({**EXTRA, "diagnostic": bytes.fromhex(B8_HEATING)})
-    values = {d.key: TermaMoaBlueSensor(coordinator, d).native_value for d in SENSORS}
+    values = {d.key: TermaBlueSensor(coordinator, d).native_value for d in SENSORS}
     assert (values["regulator_fill"], values["calculated_power"]) == (1, 100)
     assert (values["pid_value"], values["watchdog_resets"]) == (9, 48)
     info = device_info(coordinator)

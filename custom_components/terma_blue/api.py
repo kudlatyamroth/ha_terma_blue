@@ -169,7 +169,7 @@ def _timer_write(minutes: int) -> Write:
     )
 
 
-class TermaMoaBlueDevice:
+class TermaBlueDevice:
     """State and BLE access for one Terma KTX 4 Blue heater."""
 
     def __init__(self, ble_device: BLEDevice) -> None:

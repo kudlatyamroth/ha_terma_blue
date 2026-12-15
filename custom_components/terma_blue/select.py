@@ -11,7 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import DOMAIN
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
 from .protocol import KtxMode
 
@@ -36,7 +36,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the mode select."""
-    coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([TermaModeSelect(coordinator), TermaAfterTimerSelect(coordinator)])
 
 
@@ -46,7 +46,7 @@ class TermaModeSelect(TermaEntity, SelectEntity):
     _attr_name = "Mode"
     _attr_icon = "mdi:radiator"
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator) -> None:
         """Initialize the select."""
         super().__init__(coordinator, "mode")
         self._update_attrs()
@@ -82,7 +82,7 @@ class TermaAfterTimerSelect(TermaEntity, SelectEntity, RestoreEntity):
     _attr_translation_key = "after_timer"
     _attr_entity_category = EntityCategory.CONFIG
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator) -> None:
         """Initialize the select."""
         super().__init__(coordinator, "after_timer")
         self._attr_options = [AFTER_TIMER_RETURN, AFTER_TIMER_OFF]

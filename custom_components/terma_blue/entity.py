@@ -6,10 +6,10 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, MANUFACTURER, MODEL
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 
 
-def device_info(coordinator: TermaMoaBlueCoordinator) -> DeviceInfo:
+def device_info(coordinator: TermaBlueCoordinator) -> DeviceInfo:
     """Device registry info for the heater behind this coordinator."""
     # Entities are created after the first poll, so b8 versions are known here.
     diagnostics = coordinator.device.diagnostics
@@ -23,12 +23,12 @@ def device_info(coordinator: TermaMoaBlueCoordinator) -> DeviceInfo:
     )
 
 
-class TermaEntity(CoordinatorEntity[TermaMoaBlueCoordinator]):
+class TermaEntity(CoordinatorEntity[TermaBlueCoordinator]):
     """Entity that recomputes its `_attr_*` values on every coordinator update."""
 
     _attr_has_entity_name = True
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator, key: str) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator, key: str) -> None:
         """Initialize the entity."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.device.address}_{key}"

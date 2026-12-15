@@ -10,8 +10,8 @@ from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from homeassistant.util import dt as dt_util
 
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.const import (
+from custom_components.terma_blue.api import TermaBlueDevice
+from custom_components.terma_blue.const import (
     CHAR_CLOCK,
     CHAR_DIAGNOSTIC,
     CHAR_EARLY_START,
@@ -23,8 +23,8 @@ from custom_components.terma_moa_blue.const import (
     CHAR_SEND_DATA,
     CHAR_TIMER,
 )
-from custom_components.terma_moa_blue.coordinator import schedule_due
-from custom_components.terma_moa_blue.schedule import (
+from custom_components.terma_blue.coordinator import schedule_due
+from custom_components.terma_blue.schedule import (
     PAYLOAD_LENGTH,
     READ_FRAME_HEADER,
     SLOTS_PER_DAY,
@@ -88,11 +88,11 @@ class FakeHeater:
         return bytearray(BASIC[char])
 
 
-def _device() -> TermaMoaBlueDevice:
-    return TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+def _device() -> TermaBlueDevice:
+    return TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
 
 
-def _update(device: TermaMoaBlueDevice, heater: FakeHeater, read_schedule: bool) -> bool:
+def _update(device: TermaBlueDevice, heater: FakeHeater, read_schedule: bool) -> bool:
     async def run_directly(operation) -> None:
         await operation(heater)
 

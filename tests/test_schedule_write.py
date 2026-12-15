@@ -10,21 +10,21 @@ import pytest
 from bleak.backends.device import BLEDevice
 from homeassistant.exceptions import HomeAssistantError
 
-from custom_components.terma_moa_blue import api
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice, WriteNotConfirmedError
-from custom_components.terma_moa_blue.const import (
+from custom_components.terma_blue import api
+from custom_components.terma_blue.api import TermaBlueDevice, WriteNotConfirmedError
+from custom_components.terma_blue.const import (
     CHAR_EARLY_START,
     CHAR_RECEIVE_DATA,
     CHAR_SEND_DATA,
 )
-from custom_components.terma_moa_blue.schedule import (
+from custom_components.terma_blue.schedule import (
     PACKET_COUNT,
     READ_FRAME_HEADER,
     SLOT_BYTES_PER_PACKET,
     encode_frame,
     encode_payload,
 )
-from custom_components.terma_moa_blue.schedule_text import parse_schedule
+from custom_components.terma_blue.schedule_text import parse_schedule
 
 NEW = parse_schedule("pn-pt 6-22 23; sb-nd 7-23 24")
 OLD = encode_payload(parse_schedule("pn-pt 7-22 24; sb-nd 7-23 24"))
@@ -92,8 +92,8 @@ class FakeScheduleHeater:
         return bytearray([self.early_start])
 
 
-def _device(heater: FakeScheduleHeater) -> TermaMoaBlueDevice:
-    device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+def _device(heater: FakeScheduleHeater) -> TermaBlueDevice:
+    device = TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
     device.set_schedule(OLD, 15)
 
     async def run_directly(operation: Any) -> None:

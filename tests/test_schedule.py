@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.terma_moa_blue.schedule import (
+from custom_components.terma_blue.schedule import (
     OFF,
     PACKET_COUNT,
     PAYLOAD_LENGTH,

@@ -11,7 +11,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import DOMAIN
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
 from .schedule_text import ScheduleTextError, format_schedule, parse_schedule, program_lines
 
@@ -27,7 +27,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the schedule text."""
-    coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([TermaScheduleText(coordinator)])
 
 
@@ -38,7 +38,7 @@ class TermaScheduleText(TermaEntity, TextEntity):
     _attr_icon = "mdi:calendar-edit"
     _attr_native_max = MAX_STATE_LENGTH
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator) -> None:
         """Initialize the text."""
         super().__init__(coordinator, "schedule_text")
         self._update_attrs()

@@ -55,7 +55,7 @@ Skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
 
 ## 3. Codebase Map
 
-- `custom_components/terma_moa_blue/` (renamed to `terma_blue/` in SPEC-001)
+- `custom_components/terma_blue/` (was `terma_moa_blue/` before SPEC-001)
   - `api.py` — BLE transport (bleak + bleak-retry-connector), global serial lock, read/write of characteristics. Decoding is inline today; SPEC-003 moves it to `protocol.py`.
   - `const.py` — domain, GATT UUIDs, temperature limits, `OperatingMode`.
   - `coordinator.py` — `DataUpdateCoordinator`, polling with jitter.

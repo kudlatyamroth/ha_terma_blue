@@ -12,11 +12,11 @@ from homeassistant.components.climate import ClimateEntityFeature, HVACMode
 from homeassistant.core import State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.climate import TermaMoaBlueClimate
-from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
-from custom_components.terma_moa_blue.protocol import KtxMode
-from custom_components.terma_moa_blue.select import TermaModeSelect
+from custom_components.terma_blue.api import TermaBlueDevice
+from custom_components.terma_blue.climate import TermaBlueClimate
+from custom_components.terma_blue.coordinator import TermaBlueCoordinator
+from custom_components.terma_blue.protocol import KtxMode
+from custom_components.terma_blue.select import TermaModeSelect
 
 STATES = {
     # (room hex, element hex, mode hex), captures 003 / 004 / 008 / 002 / 009
@@ -34,7 +34,7 @@ class FakeCoordinator(SimpleNamespace):
     """Records `async_write(method, *args, **kwargs)` calls by method name."""
 
     def __init__(self, state: str) -> None:
-        device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+        device = TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
         device._decode(*(bytes.fromhex(h) for h in STATES[state]))
         super().__init__(
             device=device,
@@ -57,8 +57,8 @@ def _coordinator(state: str) -> FakeCoordinator:
     return FakeCoordinator(state)
 
 
-def _climate(coordinator: FakeCoordinator, room: bool) -> TermaMoaBlueClimate:
-    return TermaMoaBlueClimate(cast(TermaMoaBlueCoordinator, coordinator), use_room_temp=room)
+def _climate(coordinator: FakeCoordinator, room: bool) -> TermaBlueClimate:
+    return TermaBlueClimate(cast(TermaBlueCoordinator, coordinator), use_room_temp=room)
 
 
 def test_heat_turns_on_manual_mode_with_last_setpoint() -> None:
@@ -132,7 +132,7 @@ def test_set_temperature_on_inactive_kind_raises_from_device() -> None:
 
 def test_mode_select_options_and_write() -> None:
     coordinator = _coordinator("manual_element")
-    select = TermaModeSelect(cast(TermaMoaBlueCoordinator, coordinator))
+    select = TermaModeSelect(cast(TermaBlueCoordinator, coordinator))
     assert select.current_option == "manual_heater"
     assert select.options == [
         "off",
@@ -147,7 +147,7 @@ def test_mode_select_options_and_write() -> None:
 
 
 def test_mode_select_shows_special_mode_read_only() -> None:
-    select = TermaModeSelect(cast(TermaMoaBlueCoordinator, _coordinator("overheat")))
+    select = TermaModeSelect(cast(TermaBlueCoordinator, _coordinator("overheat")))
     assert select.current_option == "error_overheat"
     assert select.options[-1] == "error_overheat"
     with pytest.raises(ServiceValidationError, match="cannot be selected"):
@@ -168,8 +168,8 @@ def test_coordinator_refreshes_after_a_failed_write() -> None:
     )
     with pytest.raises(HomeAssistantError, match="did not confirm"):
         asyncio.run(
-            TermaMoaBlueCoordinator.async_write(
-                cast(TermaMoaBlueCoordinator, fake), _FailingDevice().set_mode, KtxMode.OFF
+            TermaBlueCoordinator.async_write(
+                cast(TermaBlueCoordinator, fake), _FailingDevice().set_mode, KtxMode.OFF
             )
         )
     assert calls == ["refresh"]
@@ -190,9 +190,7 @@ def test_coordinator_updates_listeners_after_a_confirmed_write() -> None:
     async def ok(mode: KtxMode) -> None:
         calls.append(f"write {mode.name}")
 
-    asyncio.run(
-        TermaMoaBlueCoordinator.async_write(cast(TermaMoaBlueCoordinator, fake), ok, KtxMode.OFF)
-    )
+    asyncio.run(TermaBlueCoordinator.async_write(cast(TermaBlueCoordinator, fake), ok, KtxMode.OFF))
     assert calls == ["write OFF", "track", "listeners"]
 
 
@@ -295,10 +293,10 @@ class _TimerCoordinator(FakeCoordinator):
         self.device._decode(*(bytes.fromhex(h) for h in STATES[state]))
 
     async def start(self, *args: Any, **kwargs: Any) -> None:
-        await TermaMoaBlueCoordinator.async_start_timer(cast(Any, self), *args, **kwargs)
+        await TermaBlueCoordinator.async_start_timer(cast(Any, self), *args, **kwargs)
 
     async def stop(self) -> None:
-        await TermaMoaBlueCoordinator.async_stop_timer(cast(Any, self))
+        await TermaBlueCoordinator.async_stop_timer(cast(Any, self))
 
 
 def test_timer_start_then_stop_restores_manual_mode_and_setpoint() -> None:

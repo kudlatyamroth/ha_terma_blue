@@ -12,9 +12,9 @@ from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from custom_components.terma_moa_blue import api
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice, WriteNotConfirmedError
-from custom_components.terma_moa_blue.const import (
+from custom_components.terma_blue import api
+from custom_components.terma_blue.api import TermaBlueDevice, WriteNotConfirmedError
+from custom_components.terma_blue.const import (
     CHAR_CLOCK,
     CHAR_ELEMENT_TEMP,
     CHAR_HEATING_COUNTER,
@@ -22,7 +22,7 @@ from custom_components.terma_moa_blue.const import (
     CHAR_ROOM_TEMP,
     CHAR_TIMER,
 )
-from custom_components.terma_moa_blue.protocol import DeviceClock, KtxMode
+from custom_components.terma_blue.protocol import DeviceClock, KtxMode
 
 
 class FakeHeater:
@@ -73,8 +73,8 @@ def no_settle_delay(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api, "WRITE_SETTLE_DELAY", 0)
 
 
-def _device(heater: FakeHeater) -> TermaMoaBlueDevice:
-    device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+def _device(heater: FakeHeater) -> TermaBlueDevice:
+    device = TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
 
     async def run_directly(operation) -> None:
         await operation(heater)
@@ -208,7 +208,7 @@ def test_invalid_setpoint_writes_nothing() -> None:
     assert heater.writes == []
 
 
-def _sync(heater: FakeHeater, now: datetime) -> tuple[TermaMoaBlueDevice, bool]:
+def _sync(heater: FakeHeater, now: datetime) -> tuple[TermaBlueDevice, bool]:
     device = _device(heater)
     device._clock = DeviceClock(*heater.values[CHAR_CLOCK])
     return device, asyncio.run(device._sync_clock(cast(BleakClient, heater), now))

@@ -1,4 +1,4 @@
-"""Config flow for Terma MOA Blue integration."""
+"""Config flow for Terma Blue integration."""
 
 from __future__ import annotations
 
@@ -65,7 +65,7 @@ OPTIONS_SCHEMA = probatio.Schema(
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
-    """Handle a config flow for Terma MOA Blue."""
+    """Handle a config flow for Terma Blue."""
 
     VERSION = 1
 
@@ -99,14 +99,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             return self.async_create_entry(
-                title=self._discovery_info.name or "Terma MOA Blue",
+                title=self._discovery_info.name or "Terma Blue",
                 data={CONF_ADDRESS: self._discovery_info.address},
             )
 
         self._set_confirm_only()
         return self.async_show_form(
             step_id="bluetooth_confirm",
-            description_placeholders={"name": self._discovery_info.name or "Terma MOA Blue"},
+            description_placeholders={"name": self._discovery_info.name or "Terma Blue"},
         )
 
     async def async_step_user(
@@ -143,10 +143,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ):
                 continue
 
-            # Look for Terma MOA Blue devices by SERVICE UUID or name
+            # Look for Terma Blue devices by SERVICE UUID or name
             is_terma_device = False
 
-            # Check by service UUID (nejspolehlivější!)
+            # Check by service UUID (most reliable)
             if SERVICE_UUID in discovery_info.service_uuids:
                 is_terma_device = True
                 _LOGGER.info(
@@ -175,7 +175,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         _LOGGER.info("Terma devices found: %d", len(self._discovered_devices))
 
         if not self._discovered_devices:
-            _LOGGER.warning("No Terma MOA Blue devices found. All BLE devices: %s", all_devices)
+            _LOGGER.warning("No Terma Blue devices found. All BLE devices: %s", all_devices)
             return self.async_abort(reason="no_devices_found")
 
         return self.async_show_form(

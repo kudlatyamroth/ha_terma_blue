@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.terma_moa_blue.protocol import (
+from custom_components.terma_blue.protocol import (
     COUNTER_RESET,
     ELEMENT_MODES,
     ERROR_MODES,

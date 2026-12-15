@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from custom_components.terma_moa_blue.schedule import (
+from custom_components.terma_blue.schedule import (
     OFF,
     PAYLOAD_LENGTH,
     Slot,
@@ -15,7 +15,7 @@ from custom_components.terma_moa_blue.schedule import (
     decode_week,
     encode_payload,
 )
-from custom_components.terma_moa_blue.schedule_text import (
+from custom_components.terma_blue.schedule_text import (
     ScheduleTextError,
     format_schedule,
     parse_schedule,

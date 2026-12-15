@@ -1,5 +1,5 @@
 {
-  "domain": "terma_moa_blue",
+  "domain": "terma_blue",
   "name": "Terma MOA Blue",
   "bluetooth": [
     {
@@ -13,7 +13,7 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/johnfromul/terma_moa_blue/issues",
-  "loggers": ["custom_components.terma_moa_blue"],
+  "loggers": ["custom_components.terma_blue"],
   "requirements": ["bleak>=0.21.0", "bleak-retry-connector>=3.1.0"],
   "version": "1.1.0"
 }

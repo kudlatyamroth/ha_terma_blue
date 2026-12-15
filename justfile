@@ -3,7 +3,7 @@
 # Local settings (HA_SSH, HA_SSH_PORT, HA_CONFIG_DIR) live in .env, which git ignores. See .env.example.
 set dotenv-load
 
-integration := "terma_moa_blue"
+integration := "terma_blue"
 
 default:
     @just --list

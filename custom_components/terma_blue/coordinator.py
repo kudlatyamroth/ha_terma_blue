@@ -16,7 +16,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import TermaMoaBlueDevice
+from .api import TermaBlueDevice
 from .const import (
     DEFAULT_TIMER_ELEMENT_TEMP,
     DEFAULT_TIMER_MINUTES,
@@ -59,7 +59,7 @@ def schedule_due(
     return interval is not None and now - last_read >= interval
 
 
-class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
+class TermaBlueCoordinator(DataUpdateCoordinator[None]):
     """Polls the heater; reads the weekly schedule when it is due and keeps it in a Store."""
 
     def __init__(
@@ -89,7 +89,7 @@ class TermaMoaBlueCoordinator(DataUpdateCoordinator[None]):
             name=DOMAIN,
             update_interval=timedelta(seconds=interval_with_jitter),
         )
-        self.device = TermaMoaBlueDevice(ble_device)
+        self.device = TermaBlueDevice(ble_device)
         self.schedule_interval: timedelta | None = None
         self.set_schedule_interval(schedule_interval_hours)
         self._store: Store[dict[str, Any]] = Store(

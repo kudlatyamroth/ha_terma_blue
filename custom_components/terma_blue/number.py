@@ -32,7 +32,7 @@ from .const import (
     MIN_ROOM_TEMP,
     MIN_SCHEDULE_INTERVAL,
 )
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
 
 
@@ -41,14 +41,14 @@ class TermaOptionDescription(NumberEntityDescription):
     """A config entry option shown as a number; `apply` updates the running coordinator."""
 
     default: int
-    apply: Callable[[TermaMoaBlueCoordinator, int], None]
+    apply: Callable[[TermaBlueCoordinator, int], None]
 
 
-def _apply_rated_power(coordinator: TermaMoaBlueCoordinator, value: int) -> None:
+def _apply_rated_power(coordinator: TermaBlueCoordinator, value: int) -> None:
     coordinator.device.rated_power_w = value
 
 
-def _apply_schedule_interval(coordinator: TermaMoaBlueCoordinator, value: int) -> None:
+def _apply_schedule_interval(coordinator: TermaBlueCoordinator, value: int) -> None:
     coordinator.set_schedule_interval(value)
 
 
@@ -116,7 +116,7 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the option numbers."""
-    coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
             *(TermaOptionNumber(coordinator, entry, d) for d in OPTIONS),
@@ -133,7 +133,7 @@ class TermaOptionNumber(TermaEntity, NumberEntity):
 
     def __init__(
         self,
-        coordinator: TermaMoaBlueCoordinator,
+        coordinator: TermaBlueCoordinator,
         entry: ConfigEntry,
         description: TermaOptionDescription,
     ) -> None:
@@ -164,7 +164,7 @@ class TermaTimerNumber(TermaEntity, RestoreNumber):
     _attr_mode = NumberMode.BOX
 
     def __init__(
-        self, coordinator: TermaMoaBlueCoordinator, description: NumberEntityDescription
+        self, coordinator: TermaBlueCoordinator, description: NumberEntityDescription
     ) -> None:
         """Initialize the number."""
         super().__init__(coordinator, description.key)

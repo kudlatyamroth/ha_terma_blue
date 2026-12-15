@@ -21,7 +21,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
 from .protocol import ELEMENT_MODES, ROOM_MODES, SCHEDULE_MODES, TIMER_MODES, KtxMode
 from .status import status_text
@@ -33,11 +33,11 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the room and element climate entities."""
-    coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(
         [
-            TermaMoaBlueClimate(coordinator, use_room_temp=True),
-            TermaMoaBlueClimate(coordinator, use_room_temp=False),
+            TermaBlueClimate(coordinator, use_room_temp=True),
+            TermaBlueClimate(coordinator, use_room_temp=False),
         ]
     )
     entity_platform.async_get_current_platform().async_register_entity_service(
@@ -75,7 +75,7 @@ SERVICE_START_TIMER = "start_timer"
 AT_END_TURN_OFF = {"turn_off": True, "return_to_previous": False}  # value: timer mode 1/2 vs 3/4
 
 
-class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
+class TermaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
     """Room or element thermostat. HEAT when the heater runs in a mode of this kind.
 
     Heat → manual mode of this kind with the last known setpoint; Off → off. The setpoint can only
@@ -87,7 +87,7 @@ class TermaMoaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
     _attr_supported_features = ON_OFF
     _attr_target_temperature_step = 1
 
-    def __init__(self, coordinator: TermaMoaBlueCoordinator, use_room_temp: bool) -> None:
+    def __init__(self, coordinator: TermaBlueCoordinator, use_room_temp: bool) -> None:
         """Initialize the climate entity."""
         super().__init__(coordinator, "room_climate" if use_room_temp else "element_climate")
         self._use_room_temp = use_room_temp

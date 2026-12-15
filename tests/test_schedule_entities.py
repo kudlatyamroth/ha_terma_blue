@@ -17,14 +17,14 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.util import dt as dt_util
 
-from custom_components.terma_moa_blue import sensor
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.coordinator import TermaMoaBlueCoordinator
-from custom_components.terma_moa_blue.number import OPTIONS, TermaOptionNumber
-from custom_components.terma_moa_blue.schedule import decode_frame
-from custom_components.terma_moa_blue.schedule_text import parse_schedule
-from custom_components.terma_moa_blue.sensor import SENSORS, TermaMoaBlueSensor
-from custom_components.terma_moa_blue.text import TermaScheduleText
+from custom_components.terma_blue import sensor
+from custom_components.terma_blue.api import TermaBlueDevice
+from custom_components.terma_blue.coordinator import TermaBlueCoordinator
+from custom_components.terma_blue.number import OPTIONS, TermaOptionNumber
+from custom_components.terma_blue.schedule import decode_frame
+from custom_components.terma_blue.schedule_text import parse_schedule
+from custom_components.terma_blue.sensor import SENSORS, TermaBlueSensor
+from custom_components.terma_blue.text import TermaScheduleText
 
 TZ = ZoneInfo("Europe/Warsaw")
 FIXTURE = Path(__file__).parent / "fixtures" / "captures" / "012-schedule-frames.txt"
@@ -42,7 +42,7 @@ def warsaw_time_zone() -> Iterator[None]:
 
 
 def _coordinator(with_schedule: bool = True) -> Any:
-    device = TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+    device = TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
     if with_schedule:
         frames = [bytes.fromhex(f) for f in FIXTURE.read_text().split("/")]
         device.set_schedule(b"".join(decode_frame(f, n) for n, f in enumerate(frames, 1)), 0)
@@ -62,7 +62,7 @@ def _freeze(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
 
 def _sensor(coordinator: Any, key: str) -> object:
     description = next(d for d in SENSORS if d.key == key)
-    return TermaMoaBlueSensor(cast(TermaMoaBlueCoordinator, coordinator), description).native_value
+    return TermaBlueSensor(cast(TermaBlueCoordinator, coordinator), description).native_value
 
 
 @pytest.mark.parametrize(
@@ -98,7 +98,7 @@ def _numbers(options: dict[str, int]) -> tuple[Any, SimpleNamespace, dict[str, T
     numbers = {}
     for description in OPTIONS:
         number = TermaOptionNumber(
-            cast(TermaMoaBlueCoordinator, coordinator), cast(ConfigEntry, entry), description
+            cast(TermaBlueCoordinator, coordinator), cast(ConfigEntry, entry), description
         )
         number.hass = cast(HomeAssistant, hass)
         numbers[description.key] = number
@@ -132,7 +132,7 @@ def _text(coordinator: Any) -> TermaScheduleText:
         uploads.append(days)
 
     coordinator.async_write_schedule = upload
-    return TermaScheduleText(cast(TermaMoaBlueCoordinator, coordinator))
+    return TermaScheduleText(cast(TermaBlueCoordinator, coordinator))
 
 
 def test_schedule_text_shows_the_program() -> None:
@@ -171,5 +171,5 @@ def test_failed_upload_forces_a_schedule_read() -> None:
         _schedule_forced=False,
     )
     with pytest.raises(HomeAssistantError):
-        asyncio.run(TermaMoaBlueCoordinator.async_write_schedule(cast(Any, fake), ()))
+        asyncio.run(TermaBlueCoordinator.async_write_schedule(cast(Any, fake), ()))
     assert fake._schedule_forced is True

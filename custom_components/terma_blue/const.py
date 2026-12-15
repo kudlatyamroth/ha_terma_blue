@@ -1,6 +1,6 @@
-"""Constants for the Terma KTX 4 Blue integration (domain still terma_moa_blue until SPEC-001)."""
+"""Constants for the Terma KTX 4 Blue integration (domain still terma_blue until SPEC-001)."""
 
-DOMAIN = "terma_moa_blue"
+DOMAIN = "terma_blue"
 
 MANUFACTURER = "Terma"
 MODEL = "KTX 4 Blue"

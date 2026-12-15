@@ -10,15 +10,15 @@ from bleak.backends.device import BLEDevice
 from bleak.exc import BleakError
 from homeassistant.util import dt as dt_util
 
-from custom_components.terma_moa_blue.api import TermaMoaBlueDevice
-from custom_components.terma_moa_blue.const import (
+from custom_components.terma_blue.api import TermaBlueDevice
+from custom_components.terma_blue.const import (
     CHAR_CLOCK,
     CHAR_ELEMENT_TEMP,
     CHAR_MODE,
     CHAR_ROOM_TEMP,
     CHAR_TIMER,
 )
-from custom_components.terma_moa_blue.protocol import DeviceClock, KtxDeviceClass, KtxMode
+from custom_components.terma_blue.protocol import DeviceClock, KtxDeviceClass, KtxMode
 
 
 @pytest.fixture(autouse=True)
@@ -27,8 +27,8 @@ def _clock_in_sync(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(dt_util, "now", lambda: datetime(2026, 12, 14, 22, 48))
 
 
-def _device() -> TermaMoaBlueDevice:
-    return TermaMoaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
+def _device() -> TermaBlueDevice:
+    return TermaBlueDevice(BLEDevice("AA:BB:CC:DD:EE:FF", "KTX4 Blue TERMA", None))
 
 
 def test_decode_capture_003() -> None:
@@ -143,7 +143,7 @@ class _WritingClient(_FakeClient):
         self.values[char] = bytes(data)
 
 
-def _poll(client: _FakeClient) -> TermaMoaBlueDevice:
+def _poll(client: _FakeClient) -> TermaBlueDevice:
     device = _device()
 
     async def run_directly(operation) -> None:

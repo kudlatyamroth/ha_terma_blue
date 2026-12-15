@@ -26,10 +26,10 @@ from .api import (
     RAW_MODE,
     RAW_ROOM,
     RAW_TIMER,
-    TermaMoaBlueDevice,
+    TermaBlueDevice,
 )
 from .const import DOMAIN
-from .coordinator import TermaMoaBlueCoordinator
+from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
 from .protocol import MODE_MASK
 from .schedule import next_change, slot_at, slot_label
@@ -41,34 +41,34 @@ WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 class TermaSensorDescription(SensorEntityDescription):
     """Sensor description with a value getter on the device."""
 
-    value_fn: Callable[[TermaMoaBlueDevice], float | int | str | datetime | None]
+    value_fn: Callable[[TermaBlueDevice], float | int | str | datetime | None]
 
 
-def _mode_value(device: TermaMoaBlueDevice) -> str | None:
+def _mode_value(device: TermaBlueDevice) -> str | None:
     if device.mode is not None:
         return device.mode.name.lower()
     raw = device.raw.get(RAW_MODE)
     return f"unknown_{raw[0] & MODE_MASK}" if raw else None
 
 
-def _clock_value(device: TermaMoaBlueDevice) -> str | None:
+def _clock_value(device: TermaBlueDevice) -> str | None:
     clock = device.clock
     if clock is None:
         return None
     return f"{WEEKDAYS[clock.weekday - 1]} {clock.hour:02d}:{clock.minute:02d}"
 
 
-def _schedule_target_now(device: TermaMoaBlueDevice) -> str | None:
+def _schedule_target_now(device: TermaBlueDevice) -> str | None:
     week = device.schedule
     return None if week is None else slot_label(slot_at(week, dt_util.now()))
 
 
-def _schedule_next_change(device: TermaMoaBlueDevice) -> datetime | None:
+def _schedule_next_change(device: TermaBlueDevice) -> datetime | None:
     week = device.schedule
     return None if week is None else next_change(week, dt_util.now())
 
 
-def _mode_flag_value(device: TermaMoaBlueDevice) -> int | None:
+def _mode_flag_value(device: TermaBlueDevice) -> int | None:
     return None if device.mode_flag is None else int(device.mode_flag)
 
 
@@ -79,7 +79,7 @@ def _b8(
     enabled: bool = True,
     state_class: SensorStateClass = SensorStateClass.MEASUREMENT,
 ) -> TermaSensorDescription:
-    def get(device: TermaMoaBlueDevice) -> int | None:
+    def get(device: TermaBlueDevice) -> int | None:
         return None if device.diagnostics is None else getattr(device.diagnostics, key)
 
     return TermaSensorDescription(
@@ -93,23 +93,21 @@ def _b8(
     )
 
 
-def _diagnostic(
-    key: str, name: str, icon: str, fn: Callable[[TermaMoaBlueDevice], str | int | None]
-):
+def _diagnostic(key: str, name: str, icon: str, fn: Callable[[TermaBlueDevice], str | int | None]):
     return TermaSensorDescription(
         key=key, name=name, icon=icon, entity_category=EntityCategory.DIAGNOSTIC, value_fn=fn
     )
 
 
-def _raw_value(key: str) -> Callable[[TermaMoaBlueDevice], str | None]:
-    def get(device: TermaMoaBlueDevice) -> str | None:
+def _raw_value(key: str) -> Callable[[TermaBlueDevice], str | None]:
+    def get(device: TermaBlueDevice) -> str | None:
         raw = device.raw.get(key)
         return raw.hex(" ") if raw is not None else None
 
     return get
 
 
-def _temperature(key: str, name: str, fn: Callable[[TermaMoaBlueDevice], float | None]):
+def _temperature(key: str, name: str, fn: Callable[[TermaBlueDevice], float | None]):
     return TermaSensorDescription(
         key=key,
         name=name,
@@ -233,15 +231,15 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up sensor entities."""
-    coordinator: TermaMoaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities(TermaMoaBlueSensor(coordinator, description) for description in SENSORS)
+    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    async_add_entities(TermaBlueSensor(coordinator, description) for description in SENSORS)
 
 
-class TermaMoaBlueSensor(TermaEntity, SensorEntity):
+class TermaBlueSensor(TermaEntity, SensorEntity):
     """Sensor reading one value from the device."""
 
     def __init__(
-        self, coordinator: TermaMoaBlueCoordinator, description: TermaSensorDescription
+        self, coordinator: TermaBlueCoordinator, description: TermaSensorDescription
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, description.key)

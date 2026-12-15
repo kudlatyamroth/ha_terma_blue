@@ -139,7 +139,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
 ## 7. Step-by-Step Checklist
 
 - [x] **Step 1:** (2026-12-15: `.gitignore` already covered `.venv`, `.idea` user files, caches and `local/`; added `/Screenshot_*`; whole `.idea/` ignored and untracked, each developer sets the interpreter) ~~Tooling~~ moved to SPEC-003 step 1; here only `.gitignore` and the `.idea/` switch to the Python interpreter from `.venv`.
-- [ ] **Step 2:** Rename directory, domain, classes, `device_info` helper, comments to English.
+- [x] **Step 2:** (2026-12-15, 302 tests; manifest `domain` / `loggers` changed here too, HA needs them to match the directory) Rename directory, domain, classes, `device_info` helper, comments to English.
       Also update `custom_components.terma_moa_blue` imports in `tests/`.
 - [x] **Step 0:** owner chose the domain `terma_blue` (2026-12-15).
 - [ ] **Step 3:** `manifest.json`, `hacs.json`, `strings.json`, `en.json`, new `pl.json`, remove `cs.json`.

@@ -8,9 +8,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from custom_components.terma_moa_blue.protocol import KtxMode
-from custom_components.terma_moa_blue.schedule import decode_frame, decode_week
-from custom_components.terma_moa_blue.status import next_refresh, status_text
+from custom_components.terma_blue.protocol import KtxMode
+from custom_components.terma_blue.schedule import decode_frame, decode_week
+from custom_components.terma_blue.status import next_refresh, status_text
 
 TZ = ZoneInfo("Europe/Warsaw")
 FIXTURE = Path(__file__).parent / "fixtures" / "captures" / "012-schedule-frames.txt"

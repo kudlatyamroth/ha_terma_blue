@@ -1,7 +1,7 @@
 start_timer:
   target:
     entity:
-      integration: terma_moa_blue
+      integration: terma_blue
       domain: climate
   fields:
     minutes:
