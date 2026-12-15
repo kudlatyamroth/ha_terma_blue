@@ -36,8 +36,8 @@ Na tym etapie logika BLE się nie zmienia.
    do potwierdzenia), `[tool.ruff]`, `[tool.ty]`, dev-deps: `homeassistant`,
    `pytest`, `pytest-homeassistant-custom-component`; `justfile`: `py-check`, `test`.
    Najpierw `just py-check` na istniejącym kodzie jako osobny commit (sam format, bez zmian logiki).
-2. **Domena i katalog:** `custom_components/terma_moa_blue/` → `custom_components/terma_ktx4_blue/`,
-   `DOMAIN = "terma_ktx4_blue"`, `loggers`, nazwy klas `TermaMoaBlue*` → `TermaKtx4*`.
+2. **Domena i katalog:** `custom_components/terma_moa_blue/` → `custom_components/terma_blue/`,
+   `DOMAIN = "terma_blue"`, `loggers`, nazwy klas `TermaMoaBlue*` → `TermaBlue*`.
 3. **`manifest.json`:** `name`, `domain`, `codeowners`, `documentation` / `issue_tracker` →
    `github.com/kudlatyamroth/terma_ktx_4_blue`, `version` → `0.1.0`.
    Matcher `bluetooth`: zamiast `local_name: "MOA Blue*"` — prawdziwa nazwa rozgłoszeniowa
@@ -150,7 +150,7 @@ Tooling z SPEC-001 przeszedł do SPEC-003 krok 1.
 
 ## Decyzje (2026-12-08)
 
-- Domena `terma_ktx4_blue`.
+- Domena `terma_blue` (2026-12-15; wcześniej `terma_ktx4_blue`).
 - `HA_custom_thermostat_panel/` usuwamy; tłumaczenia tylko EN + PL.
 - Architektura: ESP32 paruje się z grzałką jednorazowo (`docs/esphome/ktx4-pairing.yaml`), potem
   bloki `ble_client` są usuwane, a integracja HA łączy się przez ESP32 (zakładany `bluetooth_proxy`,

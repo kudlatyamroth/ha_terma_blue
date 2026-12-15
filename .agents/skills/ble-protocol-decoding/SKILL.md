@@ -51,5 +51,5 @@ or when the app does not define the rule. Captures beat the app when they disagr
 ## 4. Useful Tooling
 
 - ESPHome `ble_client` + lambda logging `format_hex_pretty(x)` for each characteristic.
-- HA debug logging: `logger: logs: custom_components.terma_ktx4_blue: debug`.
+- HA debug logging: `logger: logs: custom_components.terma_blue: debug (before SPEC-001: terma_moa_blue)`.
 - `tools/ktx4_probe.py` (bleak) for a full GATT dump, if a host connection works.

@@ -185,6 +185,53 @@ instead of `_kDartVmSnapshotData`), so **only strings were read**: names of file
 fields and UI texts, no byte offsets. Everything here is **unverified** until a capture (HCI snoop
 log of the new app) shows the bytes.
 
+**Update 2026-12-15:** blutter with the Dart 3.13 single-snapshot patch (upstream PR #229, plus
+the #217 `ldur` fix that the PR dropped; local branch in `local/tools/blutter`) decompiles the app:
+snapshot `0451907c…`, Dart 3.13.7, output `local/bluelineble-2.0.1/blutter-out/` (asm per Dart
+file, `pp.txt` object pool). Packages: `blueline3` (app), `blueline_protocol` (codecs, BLE command
+runner, UUIDs), `flutter_blue_ultra` (BLE plugin). First finding:
+- **Bonding only when adding a heater:** `PlatformBonding.bond` is called only from
+  `PairingService` (pair / rebond flow, followed by `_confirmWithDummyWrite`);
+  `FlutterBlueUltraClient.connect` is a plain `BluetoothDevice.connect(timeout)`. Like the old
+  app, the new one does not pair per connection (Android encrypts with the stored bond; through
+  the ESPHome proxy HA must call `pair()`, see LESSONS).
+- **Two protocol versions:** `HeaterProtocol.forSession` picks `HeaterCodecV2` when the heater has
+  the service `D97302C1-D19E-11E2-9E96-0800200C9A66`, otherwise `HeaterCodecV1`. The V2 service
+  adds `D97302C2…C4` (window-opening sensor, temperature sensor data / assignment, settings).
+  The owner's KTX 4 is **V1** (the app's diagnostics text starts with "V1"; no `D97302C1`).
+- **b8 diagnostics, V1 layout** (`HeaterCodecV1.decodeDiagnostics`, 44 bytes): bytes 0–7 uint8;
+  8–9, 10–11, 12–13, 14–15 int; **16–19 one 4-byte int**; 20–21, 22–23 int; **24 = permanent event
+  flags** (`decodePermanentFlags`); 25–29 uint8; 30–31 int; **32 = event flags**
+  (`decodeEventFlags`); 33–35 uint8; 36–37, 38–39, 40–41 int; **42–43 not decoded** (only in the
+  raw hex). Field names from the `DiagnosticField` enum: 26 `fillingPowerRegulator`, 27
+  `calculatePowerOfHeater`, 34 `currentPid`, 40–41 `currentOperatingModeOfHeater`. **No unit for
+  any field**: the screen prints the raw number and the labels in all 11 languages carry none, so
+  "Calculated Power" 0–100 stays a hypothesis for % (capture 021).
+- **V2 layout (60 bytes, not our heater):** flags at 20 / 21, plus current temperature and
+  maximum per sensor 1 / 2, triac activation, auto / manual room correction, total device and
+  element working time, total energy, maximum and measured current (4-byte ints at 36–51),
+  software versions of the window and room-temperature sensors.
+- **Models:** the app knows `HardwareType` MOA = 2, SOA = 3, KTX4 = 4, SKT4 = 5 (code compared
+  with b8 byte 0), used only by the firmware update check (`FirmwareService.check`, firmware
+  `manifest.json` per type); a V1 heater gets no update offer before that lookup (as read, one
+  branch not fully traced). The owner's b8 byte 0 is 2, which in that table would be "MOA" —
+  only a guess that KTX 4 Blue shares the MOA board. Scanning filters MAC prefix `CC:22:37:1`.
+  No other per-model branch found in the protocol code: modes, codecs and temperature rules
+  depend on V1 / V2 and on the target (room 15–30, heater 30–60, plus a 0–100 range for a
+  third target kind, see below).
+- **0–100 range = second device class:** `TemperatureRules.scheduleRange(isSecondClass, …)` (called
+  by the schedule editor with `isSecondClass()`, i.e. b8 byte 0 low nibble `0xF`) and
+  `carryOver` give room 15–30, heater 30–60, and **0–100 for the heater target of a second-class
+  device** (probably a power level; no unit in the app). The owner's heater is first class.
+- **Schedule upload in the new app** (`HeaterProtocol.writeSchedule`): slots → 34 packets; write
+  packet n (`55 n 22 …`) to `d973f2e2`, then **read** a receipt from `d973f2e1`
+  (`decodeReceipt`, not a notification) whose field gives the next packet; loop while it is
+  1…34; at most 102 writes in total, else "urządzenie nie przesunęło się poza pakiet n po m
+  próbach". It **does not write b7** and **does not read the schedule back** (old app: wrote b7;
+  HA: keeps b7, reads all 34 frames back — capture 020 shows the notification path works). A
+  second branch for another BLE client class writes all packets without receipts (not used by
+  the Android client as far as traced).
+
 - **Protocol library** `blueline_protocol`: `heater_codec.dart`, `heater_codec_v1.dart`,
   `heater_codec_v2.dart` (two codec versions, likely per firmware), `heater_protocol.dart`
   (`HeaterProtocol.forSession`), `schedule_codec.dart`, `ota_protocol.dart`, `crc16.dart`.

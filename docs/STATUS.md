@@ -5,14 +5,14 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | Spec | Title | Status |
 | :--- | :--- | :--- |
 | — | Harness (AGENTS.md, docs, skills) | ✅ Complete (2026-12-08) |
-| SPEC-001 | Rebrand MOA → KTX 4 (tooling moved to SPEC-003) | 📝 Draft, awaiting approval — after SPEC-003 |
+| SPEC-001 | Rebrand MOA → Terma Blue, domain `terma_blue` (KTX 4 tested) | ✅ Approved (2026-12-15): model check + Repairs warning, read-only for V2 / second class, README warning + "Help add your heater"; step 1 next |
 | SPEC-002 | ESP32 / ESPHome pairing guide | 📝 Draft, owner answers collected, awaiting approval |
 | SPEC-003 | KTX 4 read decoding + raw diagnostics (read-only) — runs before SPEC-001 | ✅ Complete (2026-12-10) |
 | SPEC-004 | Stability and HA modernization | 📝 Not started |
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
 | SPEC-005 | Weekly schedule (read / text field / write) | ✅ Complete (2026-12-15): schedule read + cache + button, sensors, Schedule text field (PL/EN days; edit = upload with full read-back), `program` attribute; calendar removed; S4 passed (capture 020) |
-| SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | ✅ Complete (2026-12-15): b8 layout verified (capture 021), device page shows firmware / hardware version, 4 diagnostic sensors; dropping `pair()` per connection failed (every read failed through the proxy, reverted, LESSONS); next: try blutter PR #229 (Dart 3.13) in `local/` |
+| SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | ✅ Complete (2026-12-15): b8 layout verified (capture 021), device page shows firmware / hardware version, 4 diagnostic sensors; dropping `pair()` per connection failed (every read failed through the proxy, reverted, LESSONS); blutter + PR #229 decompiles the new app 2.0.1 (2026-12-15, `APP_ANALYSIS.md`) |
 
 ## Known Facts About the Hardware
 
@@ -26,6 +26,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 ## Owner Decisions
 
 - 2026-12-08: domain `terma_ktx4_blue`; drop `HA_custom_thermostat_panel/`; translations EN + PL only.
+- 2026-12-15: domain changed to `terma_blue` (other Terma Blue heaters may follow); V2 / second-class heaters read-only; README asks owners of other models for logs.
 
 ## Completed
 

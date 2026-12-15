@@ -143,3 +143,8 @@ _(empty)_
   - *Root Cause:* the app shows its last b8 read; its raw frame equalled the HA read from the night before, when the app was last connected.
   - *Rule / Fix:* before using app values as reference, compare the raw frame on the screen with the HA log of the same minute; a stale screen is still a valid pair (frame ↔ values) for the time it was read.
 
+- **blutter for Dart 3.13 apps needs a patch; read the PR diff (2026-12-15)**
+  - *Symptom:* blutter failed on the new app (`_kDartVmSnapshotData` missing; Dart 3.13 has one `_kDartSnapshotData/Text` snapshot).
+  - *Root Cause:* Dart 3.13 dropped the VM snapshot; upstream PR #229 adds the single-snapshot path but, made on an old file, also reverted the #217 fix.
+  - *Rule / Fix:* apply #229 on current main and restore #217 (local branch `dart313` in `local/tools/blutter`); always read a third-party PR diff before building it. The Dart fetch is a sparse clone, the build takes minutes.
+
