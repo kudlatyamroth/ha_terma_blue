@@ -12,7 +12,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-006 | Timer, energy counter, full mode table, extra raw reads (read-only) | ✅ Complete (2026-12-10) |
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
 | SPEC-005 | Weekly schedule (read / text field / write) | ✅ Complete (2026-12-15): schedule read + cache + button, sensors, Schedule text field (PL/EN days; edit = upload with full read-back), `program` attribute; calendar removed; S4 passed (capture 020) |
-| SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | 🔨 In progress: step 1 done (capture 021, b8 layout verified), step 2 code done, waiting for deploy (2026-12-15); next: drop `pair()` per connection, then try blutter PR #229 (Dart 3.13) in `local/` |
+| SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | ✅ Complete (2026-12-15): b8 layout verified (capture 021), device page shows firmware / hardware version, 4 diagnostic sensors; next: drop `pair()` per connection, then try blutter PR #229 (Dart 3.13) in `local/` |
 
 ## Known Facts About the Hardware
 
@@ -35,3 +35,4 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 - 2026-12-10: SPEC-005 phase A closed and deployed: weekly schedule read (configurable interval, default 72 h, refresh button, stored cache), calendar, schedule sensors, rated power / interval as config entities.
 - 2026-12-14: SPEC-007 closed and deployed: climate on/off + setpoint, presets manual / schedule / timer, mode select, `start_timer` action + Stop Timer + timer settings, `status` attribute for the tile card with an extra read at timer end / schedule change, counter reset, clock sync in every poll; W1–W7 passed (captures 014–019). Setpoints are rejected in schedule modes (the heater drops them within ~30 min, 017).
 - 2026-12-15: SPEC-005 phase C closed and deployed: schedule as a text field (`pn-pt 7-22 24; sb-nd 7-23 24`), upload like the app with full read-back, calendar removed; S4 passed (capture 020).
+- 2026-12-15: SPEC-008 closed and deployed: b8 layout verified on three app screens (capture 021); firmware 15 / hardware 2 on the device page; sensors Power Regulator Fill, Calculated Power, PID Value, Watchdog Resets.

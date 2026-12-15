@@ -1,6 +1,6 @@
 # SPEC-008: b8 diagnostics as sensors
 
-- **Status:** Approved (owner, 2026-12-15)
+- **Status:** ✅ Complete (2026-12-15)
 - **Date Created:** 2026-12-15
 - **Area:** Protocol, Integration code
 - **Related:** `docs/protocol/KTX4_BLE.md` (b8 row), captures 010, 011, 014–019, `APP_ANALYSIS.md`
@@ -75,9 +75,9 @@ minute of the screenshot.
 
 ## 6. Verification Plan
 
-- [ ] `just py-check`, `just test`
-- [ ] D1 + D2 → capture 021: each proposed field matches the app twice with different values → `verified`
-- [ ] Deployed: device page shows firmware 15 / hardware 2; sensors match the app
+- [x] `just py-check`, `just test`
+- [x] D1 + D2 → capture 021: each proposed field matches the app twice with different values → `verified`
+- [x] Deployed: device page shows firmware 15 / hardware 2; sensors shown (owner, 2026-12-15)
 
 ## 7. Step-by-Step Checklist
 
@@ -85,11 +85,19 @@ minute of the screenshot.
       heating) D1, D2 (owner) → capture 021, `KTX4_BLE.md` statuses; drop fields that do not
       match or never change. Result: all proposed fields verified; 26 is 0/1 (heating flag?),
       27 = 0–100 (no unit, probably %), PID changes while heating (keep, disabled by default).
-- [ ] **Step 2:** (code 2026-12-15, 302 tests; versions read at setup, a firmware update shows after a reload; waiting for deploy) `decode_diagnostics` + tests, device info versions, sensors; deploy; compare.
-- [ ] **Step 3:** LESSONS + STATUS, retro.
+- [x] **Step 2:** (2026-12-15, 302 tests; versions read at setup, a firmware update shows after a reload; deployed, owner sees versions and sensors) `decode_diagnostics` + tests, device info versions, sensors; deploy; compare.
+- [x] **Step 3:** LESSONS + STATUS, retro (2026-12-15).
 
 ## 8. Retro
 
-- **Obstacles:**
-- **Root cause & solution:**
-- **Entries added to `docs/LESSONS.md`:**
+- **Obstacles:** the app's diagnostics screen showed its last read from the night before (stale
+  frame) and looked like a mismatch; the heater then held a dead Bluetooth connection and needed
+  a power cycle.
+- **Root cause & solution:** the app shows the raw frame next to the decoded values, so a stale
+  screen was recognised by comparing the frame with the HA log, and it still served as the
+  "not heating" screen (D2). Three app screens with different values verified the layout; only
+  fields that matched and change (or are plain versions / counts) became sensors.
+- **Left open:** unit of "Calculated Power" (0–100, probably %); meaning of 26 (0/1), 32–33,
+  40–41; counter B reset and b8 14–15 +1 after a power cycle seen once.
+- **Entries added to `docs/LESSONS.md`:** compare the raw frame on an app screen with the HA log
+  before trusting its values (the app can show an old read); the dead connection lesson.

@@ -133,3 +133,8 @@ _(empty)_
   - *Root Cause:* unknown (only one connection at a time; a client that went away without disconnecting is likely).
   - *Rule / Fix:* a short power cycle frees it; A survives, but counter B resets to 0 and b8 14–15 counts up, so note power cycles in captures before reading anything into those fields.
 
+- **An app screen can show an old read (2026-12-15, SPEC-008 capture 021)**
+  - *Symptom:* the app's diagnostics screen did not match the heater state (heating, but power 0 and target 0.0 °C).
+  - *Root Cause:* the app shows its last b8 read; its raw frame equalled the HA read from the night before, when the app was last connected.
+  - *Rule / Fix:* before using app values as reference, compare the raw frame on the screen with the HA log of the same minute; a stale screen is still a valid pair (frame ↔ values) for the time it was read.
+
