@@ -1,7 +1,7 @@
 [project]
-name = "terma-ktx4-blue"
-version = "1.1.0"
-description = "Home Assistant custom integration for the Terma KTX 4 Blue heating element (BLE)"
+name = "terma-blue"
+version = "0.1.0"
+description = "Home Assistant custom integration for Terma Blue heating elements (BLE), tested with the KTX 4 Blue"
 readme = "README.md"
 license = "MIT"
 # Matches the current Home Assistant release (2026.12.x requires >=3.14.2).

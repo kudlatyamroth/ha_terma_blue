@@ -1,6 +1,6 @@
 # SPEC-004: `runtime_data` and the v0.1.0 release
 
-- **Status:** In Progress (step 1 code done 2026-12-17)
+- **Status:** In Progress (steps 1–2 done 2026-12-17)
 - **Date Created:** 2026-12-16
 - **Area:** Integration code, Tooling, Docs
 - **Related:** `PLAN.md` stage 4, `docs/STATUS.md`, PR #1 (`feature/rebrand-to-ktx` → `main`)
@@ -82,13 +82,13 @@ PLAN stage 4 items and where they stand:
 - [ ] `just py-check`
 - [ ] `just test`
 - [ ] hassfest + HACS (CI)
-- [ ] Owner: reload works after `runtime_data` (measurement 1)
+- [x] Owner: reload works after `runtime_data` (measurement 1, 2026-12-17)
 - [ ] Owner: HACS install of `v0.1.0` works (measurement 4)
 
 ## 7. Step-by-Step Checklist
 
-- [ ] **Step 1:** (code 2026-12-17, 336 tests unchanged; `TermaBlueConfigEntry` in `coordinator.py`, no `hass.data` left; waiting for measurement 1) `runtime_data` migration (code + tests); stop for measurement 1.
-- [ ] **Step 2:** `pyproject.toml` name / version; CHANGELOG date placeholder stays until the
+- [x] **Step 1:** (2026-12-17, 336 tests unchanged; `TermaBlueConfigEntry` in `coordinator.py`, no `hass.data` left; owner: reload works, entities come back) `runtime_data` migration (code + tests); stop for measurement 1.
+- [x] **Step 2:** (2026-12-17; `terma-blue` 0.1.0, description no longer KTX-4-only, `uv.lock` updated offline) `pyproject.toml` name / version; CHANGELOG date placeholder stays until the
       release.
 - [ ] **Step 3:** Release notes text + owner instructions (measurements 2–4); set the CHANGELOG
       date when the owner creates the release.

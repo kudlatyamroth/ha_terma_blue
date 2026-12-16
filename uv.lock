@@ -2275,8 +2275,8 @@ wheels = [
 ]
 
 [[package]]
-name = "terma-ktx4-blue"
-version = "1.1.0"
+name = "terma-blue"
+version = "0.1.0"
 source = { virtual = "." }
 
 [package.dev-dependencies]
