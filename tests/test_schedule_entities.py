@@ -69,7 +69,7 @@ def _sensor(coordinator: Any, key: str) -> object:
     ("now", "target", "change"),
     [
         (THURSDAY_1200, "Room 24 °C", datetime(2026, 12, 10, 22, 0, tzinfo=TZ)),
-        (THURSDAY_2226, "off", datetime(2026, 12, 11, 7, 0, tzinfo=TZ)),
+        (THURSDAY_2226, "Off", datetime(2026, 12, 11, 7, 0, tzinfo=TZ)),
     ],
 )
 def test_schedule_sensors(

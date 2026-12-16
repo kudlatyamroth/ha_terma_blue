@@ -26,6 +26,7 @@ from .const import (
     SCHEDULE_RETRY_DELAY,
     UPDATE_INTERVAL,
 )
+from .errors import translated
 from .protocol import ELEMENT_MODES, MANUAL_MODES, SETTABLE_MODES, TIMER_MODES, KtxMode, Support
 from .schedule import Slot
 from .status import next_refresh
@@ -158,10 +159,7 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
         unconfirmed one triggers a poll so the UI shows the real state, then re-raises.
         """
         if self.device.support is Support.READ_ONLY:
-            raise ServiceValidationError(
-                "Writes are not supported for this heater yet (V2 firmware or second device "
-                'class); see the README, section "Help add your heater"'
-            )
+            raise translated(ServiceValidationError, "read_only_heater")
         try:
             await write(*args, **kwargs)
         except HomeAssistantError:
@@ -230,7 +228,7 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
         """Return to the mode stored before the timer; off if none is stored."""
         device = self.device
         if device.mode not in TIMER_MODES:
-            raise ServiceValidationError("No timer is running")
+            raise translated(ServiceValidationError, "no_timer_running")
         previous = self.timer_previous
         if previous is None:
             _LOGGER.info("Stop Timer: no mode stored from before the timer, turning off")
@@ -266,7 +264,7 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
         try:
             schedule_ok = await self.device.update(read_schedule=read_schedule)
         except Exception as err:
-            raise UpdateFailed(f"Error communicating with device: {err}") from err
+            raise translated(UpdateFailed, "communication_error", error=err) from err
         mode = self.device.mode
         if self.timer_previous is not None and mode is not None and mode not in TIMER_MODES:
             await self._async_save_timer(None)  # the timer ended (or was stopped elsewhere)

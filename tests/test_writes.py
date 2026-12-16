@@ -119,7 +119,7 @@ def test_set_temperature_active_kind_only() -> None:
 def test_set_temperature_in_schedule_mode_rejected() -> None:
     heater = FakeHeater(mode=7)
     device = _device(heater)
-    with pytest.raises(ServiceValidationError, match="cannot be changed while the schedule"):
+    with pytest.raises(ServiceValidationError, match="cannot be changed while a schedule mode"):
         asyncio.run(device.set_temperature(25, element=False))
     assert heater.writes == []
 

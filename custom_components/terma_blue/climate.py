@@ -23,6 +23,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN, MAX_ELEMENT_TEMP, MAX_ROOM_TEMP, MIN_ELEMENT_TEMP, MIN_ROOM_TEMP
 from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
+from .errors import translated
 from .protocol import ELEMENT_MODES, ROOM_MODES, SCHEDULE_MODES, TIMER_MODES, KtxMode
 from .status import status_text
 
@@ -65,7 +66,7 @@ def whole_degrees(temperature: float) -> int:
     """The heater takes whole degrees only (like the app)."""
     celsius = round(temperature)
     if abs(temperature - celsius) > 1e-6:
-        raise ServiceValidationError(f"Use whole degrees, got {temperature} °C")
+        raise translated(ServiceValidationError, "whole_degrees_only", temperature=temperature)
     return celsius
 
 
@@ -210,7 +211,7 @@ class TermaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         elif preset_mode == PRESET_TIMER:
             await self.async_start_timer()
         else:
-            raise ServiceValidationError(f"Unknown preset {preset_mode}")
+            raise translated(ServiceValidationError, "unknown_preset", preset=preset_mode)
 
     async def async_start_timer(
         self,
@@ -231,8 +232,11 @@ class TermaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         turn_off = coordinator.timer_turn_off if at_end is None else AT_END_TURN_OFF[at_end]
         celsius = whole_degrees(temperature)
         if not self._attr_min_temp <= celsius <= self._attr_max_temp:
-            raise ServiceValidationError(
-                f"Temperature must be {self._attr_min_temp:g}–{self._attr_max_temp:g} °C"
+            raise translated(
+                ServiceValidationError,
+                "temperature_out_of_range",
+                min=f"{self._attr_min_temp:g}",
+                max=f"{self._attr_max_temp:g}",
             )
         await coordinator.async_start_timer(
             minutes, celsius, not self._use_room_temp, turn_off=turn_off

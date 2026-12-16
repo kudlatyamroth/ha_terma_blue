@@ -21,6 +21,7 @@ from .const import (
     MANUFACTURER,
 )
 from .coordinator import STORAGE_VERSION, TermaBlueCoordinator
+from .errors import translated
 from .protocol import model_name
 
 _LOGGER = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     ble_device = bluetooth.async_ble_device_from_address(hass, address.upper(), connectable=True)
     if not ble_device:
-        raise ConfigEntryNotReady(f"Could not find Terma Blue device with address {address}")
+        raise translated(ConfigEntryNotReady, "device_not_found", address=address)
 
     # Options changes reload the entry (OptionsFlowWithReload), so reading them once here is enough.
     coordinator = TermaBlueCoordinator(
@@ -59,7 +60,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     try:
         await coordinator.async_config_entry_first_refresh()
     except Exception as err:
-        raise ConfigEntryNotReady(f"Unable to connect to device: {err}") from err
+        raise translated(ConfigEntryNotReady, "unable_to_connect", error=err) from err
 
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = coordinator

@@ -34,6 +34,7 @@ from .const import (
     DEFAULT_RATED_POWER,
     SERVICE_V2_UUID,
 )
+from .errors import translated
 from .protocol import (
     COUNTER_RESET,
     ELEMENT_MODES,
@@ -494,9 +495,7 @@ class TermaBlueDevice:
     def _check_writable(self, mode: KtxMode | None = None) -> None:
         """No writes while the heater reports an error, except turning it off."""
         if self._mode in ERROR_MODES and mode is not KtxMode.OFF:
-            raise HomeAssistantError(
-                f"Heater reports {self._mode.name}; only turning it off is allowed"
-            )
+            raise translated(HomeAssistantError, "heater_error_mode", mode=self._mode.name.lower())
 
     async def _write_verified(self, client: BleakClient, writes: list[Write]) -> dict[str, bytes]:
         """Write in order, wait, read back b1-b3 and every written char, compare.
@@ -524,7 +523,9 @@ class TermaBlueDevice:
             if not write.confirmed(read):
                 failed.append(f"{write.name}: wrote {write.payload.hex(' ')}, read {read.hex(' ')}")
         if failed:
-            raise WriteNotConfirmedError(f"Heater did not confirm {'; '.join(failed)}")
+            raise translated(
+                WriteNotConfirmedError, "write_not_confirmed", details="; ".join(failed)
+            )
         return back
 
     async def _run_writes(self, writes: list[Write]) -> None:
@@ -536,7 +537,7 @@ class TermaBlueDevice:
         try:
             await self._execute_with_connection(operation)
         except BLE_ERRORS as err:
-            raise HomeAssistantError(f"Write to the heater failed: {err}") from err
+            raise translated(HomeAssistantError, "write_failed", error=err) from err
 
     async def set_mode(self, mode: KtxMode) -> None:
         """Mode only: off, manual or schedule; the heater keeps its stored setpoint (app: SetMode)."""
@@ -561,13 +562,10 @@ class TermaBlueDevice:
         self._check_writable()
         active = ELEMENT_MODES if element else ROOM_MODES
         if self._mode not in active:
-            kind = "Element" if element else "Room"
-            raise HomeAssistantError(f"{kind} temperature can only be set in a {kind.lower()} mode")
+            key = "element_temp_wrong_mode" if element else "room_temp_wrong_mode"
+            raise translated(HomeAssistantError, key)
         if self._mode in SCHEDULE_MODES:
-            raise ServiceValidationError(
-                "The temperature cannot be changed while the schedule is running; "
-                "switch to a manual mode first"
-            )
+            raise translated(ServiceValidationError, "schedule_mode_temp_blocked")
         await self._run_writes([_temperature_write(celsius, element)])
 
     async def start_timer(
@@ -588,7 +586,7 @@ class TermaBlueDevice:
         self._check_writable()
         early_start = self.schedule_early_start
         if self.schedule_payload is None or early_start is None:
-            raise HomeAssistantError("Read the schedule from the heater before changing it")
+            raise translated(HomeAssistantError, "schedule_not_read")
         payload = encode_payload(days)
         frames = [
             encode_frame(n, payload[(n - 1) * SLOT_BYTES_PER_PACKET : n * SLOT_BYTES_PER_PACKET])
@@ -600,20 +598,20 @@ class TermaBlueDevice:
             _LOGGER.debug("Write early start: %s ← %02x", CHAR_EARLY_START, early_start)
             await client.write_gatt_char(CHAR_EARLY_START, bytes([early_start]), response=True)
             if not await self._read_schedule(client):
-                raise WriteNotConfirmedError(
-                    "Heater did not confirm the schedule: read-back failed"
-                )
+                raise translated(WriteNotConfirmedError, "schedule_readback_failed")
             back = self.schedule_payload or b""
             if back[:SCHEDULE_SLOTS] != payload[:SCHEDULE_SLOTS]:
-                raise WriteNotConfirmedError(
-                    f"Heater did not confirm the schedule: wrote {payload.hex(' ')}, "
-                    f"read {back.hex(' ')}"
+                raise translated(
+                    WriteNotConfirmedError,
+                    "schedule_not_confirmed",
+                    wrote=payload.hex(" "),
+                    read=back.hex(" "),
                 )
 
         try:
             await self._execute_with_connection(operation)
         except (*BLE_ERRORS, ScheduleError) as err:
-            raise HomeAssistantError(f"Schedule upload failed: {err}") from err
+            raise translated(HomeAssistantError, "schedule_upload_failed", error=err) from err
 
     async def _upload_frames(self, client: BleakClient, frames: list[bytes]) -> None:
         """Send packet 1, then each packet the heater asks for, until it notifies `xx 00 00`."""

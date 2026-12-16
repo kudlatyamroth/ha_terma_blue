@@ -28,68 +28,85 @@ DAY_ALIASES = {name: index for names in DAY_NAMES.values() for index, name in en
 DAY_ALIASES |= {"śr": 2, "so": 5}
 OFF_WORDS = {"off", "wył", "wył.", "wyl", "wyl."}
 WORDS = {
-    "pl": {"off": "wył.", "room": "pokój", "heater": "grzałka", "all_day": "cały dzień"},
-    "en": {"off": "off", "room": "room", "heater": "heater", "all_day": "all day"},
+    "pl": {"off": "wył.", "room": "pomieszczenie", "heater": "grzałka", "all_day": "cały dzień"},
+    "en": {"off": "off", "room": "room", "heater": "element", "all_day": "all day"},
 }
 HEATER_SUFFIXES = ("g", "h")
+HEATER_SUFFIX = {"pl": "g", "en": "h"}  # g = grzałka, h = heating element; both parse
+# Program lines are read, not typed: Polish `śr` there; the text field keeps ASCII `sr`.
+PROGRAM_DAY_NAMES = {**DAY_NAMES, "pl": ("pn", "wt", "śr", "cz", "pt", "sb", "nd")}
 
 _TIME = r"(\d{1,2}(?::\d{2})?)"
 _GROUP = re.compile(r"([^\d]*)(.*)")
 _BLOCK = re.compile(rf"^(?:{_TIME}\s*[-–]\s*{_TIME}\s+)?(\d{{1,2}})\s*([gh]?)$")
 
 
+# Same texts as `exceptions.schedule_*` in translations/ without the "Schedule not changed: " prefix
+# (tests/test_translations.py checks they match).
 ERRORS = {
     "time": (
-        "{where} {value}: only full or half hours, 0-24",
-        "{where} {value}: tylko pełne godziny lub połówki, 0-24",
+        "{where} {value}: only full or half hours, 0–24.",
+        "{where} {value}: tylko pełne godziny lub połówki, 0–24.",
     ),
     "day": (
-        "{where}: unknown day (pn wt sr cz pt sb nd / mo … su)",
-        "{where}: nieznany dzień (pn wt sr cz pt sb nd / mo … su)",
+        "{where}: unknown day (use mo tu we th fr sa su).",
+        "{where}: nieznany dzień (użyj pn wt sr cz pt sb nd).",
     ),
     "day_order": (
-        "{where}: a day range must go forward (Monday first)",
-        "{where}: zakres dni musi iść do przodu (od poniedziałku)",
+        "{where}: a day range must go forward (Monday first).",
+        "{where}: zakres dni musi iść do przodu (od poniedziałku).",
     ),
-    "heater": ("{where} {value}: heater 30-60 °C", "{where} {value}: grzałka 30-60 °C"),
+    "heater": (
+        "{where} {value}: element temperature must be 30–60 °C.",
+        "{where} {value}: temperatura grzałki musi wynosić 30–60 °C.",
+    ),
     "room": (
-        "{where} {value}: room 15-30 °C (heater: add g, e.g. 45g)",
-        "{where} {value}: pokój 15-30 °C (grzałka: dodaj g, np. 45g)",
+        "{where} {value}: room temperature must be 15–30 °C (for element, add h, e.g. 45h).",
+        "{where} {value}: temperatura pomieszczenia musi wynosić 15–30 °C (dla grzałki dodaj g, np. 45g).",
     ),
     "empty": (
-        "empty schedule; write off (wył) for no heating at all",
-        "pusty harmonogram; wpisz wył, żeby wyłączyć cały tydzień",
+        'empty schedule; enter "off" for no heating at all.',
+        "pusty harmonogram; wpisz „wył”, aby wyłączyć grzanie na cały tydzień.",
     ),
-    "twice": ("{where}: day {value} is listed twice", "{where}: dzień {value} wpisany dwa razy"),
+    "twice": ("{where}: day {value} is listed twice.", "{where}: dzień {value} wpisany dwa razy."),
     "no_blocks": (
-        "{where}: no blocks (e.g. {where} 7-22 24)",
-        "{where}: brak godzin i temperatury (np. {where} 7-22 24)",
+        "{where}: no time blocks (e.g. {where} 7-22 24).",
+        "{where}: brak godzin i temperatury (np. {where} 7-22 24).",
     ),
     "block": (
-        "{where} {value}: expected FROM-TO TEMP, e.g. 7-22 24",
-        "{where} {value}: oczekiwano OD-DO TEMP, np. 7-22 24",
+        "{where} {value}: expected FROM-TO TEMP, e.g. 7-22 24.",
+        "{where} {value}: oczekiwano OD-DO TEMP, np. 7-22 24.",
     ),
     "backwards": (
-        "{where} {value}: start must be before end (split at midnight)",
-        "{where} {value}: początek musi być przed końcem (podziel o północy)",
+        "{where} {value}: start must be before end (split at midnight).",
+        "{where} {value}: początek musi być przed końcem (podziel o północy).",
     ),
-    "overlap": ("{where} {value}: blocks overlap", "{where} {value}: bloki nachodzą na siebie"),
+    "overlap": ("{where} {value}: blocks overlap.", "{where} {value}: bloki nachodzą na siebie."),
 }
 
 
 class ScheduleTextError(ValueError):
     """The text is not a valid schedule; the message names the wrong part (English by default)."""
 
-    def __init__(self, key: str, where: str = "", value: str = "") -> None:
+    def __init__(
+        self, key: str, where: str = "", value: str = "", day_index: int | None = None
+    ) -> None:
         """Keep the parts so the message can be given in the HA language."""
-        self.key, self.where, self.value = key, where, value
+        self.key, self.where, self.value, self.day_index = key, where, value, day_index
         super().__init__(self.message("en"))
+
+    def placeholders(self, language: str) -> dict[str, str]:
+        """`where` / `value` for the message; a repeated day is named in `language`."""
+        value = self.value
+        if self.day_index is not None:
+            value = DAY_NAMES[_language(language)][self.day_index]
+        return {"where": self.where, "value": value}
 
     def message(self, language: str) -> str:
         """The message in Polish or English."""
         english, polish = ERRORS[self.key]
         template = polish if _language(language) == "pl" else english
-        return template.format(where=self.where, value=self.value)
+        return template.format(**self.placeholders(language))
 
 
 def _language(language: str) -> str:
@@ -145,8 +162,7 @@ def parse_schedule(text: str) -> Days:
         blocks_text = split[2] if split else ""
         days = _parse_days(days_text)
         if repeated := seen.intersection(days):
-            name = DAY_NAMES["pl"][min(repeated)]
-            raise ScheduleTextError("twice", days_text, name)
+            raise ScheduleTextError("twice", days_text, day_index=min(repeated))
         seen.update(days)
         if not blocks_text.strip():
             raise ScheduleTextError("no_blocks", days_text)
@@ -211,8 +227,9 @@ def _time(index: int, full: bool) -> str:
     return f"{hour}:{minute:02d}" if minute else str(hour)
 
 
-def _temperature(slot: Slot) -> str:
-    return f"{slot.temperature}{'g' if slot.target is Target.HEATER else ''}"
+def _temperature(slot: Slot, lang: str) -> str:
+    suffix = HEATER_SUFFIX[lang] if slot.target is Target.HEATER else ""
+    return f"{slot.temperature}{suffix}"
 
 
 def format_schedule(days: Days, language: str) -> str:
@@ -224,9 +241,9 @@ def format_schedule(days: Days, language: str) -> str:
     parts = []
     for group_days, runs in groups:
         blocks = ", ".join(
-            _temperature(slot)
+            _temperature(slot, lang)
             if (start, end) == (0, SLOTS_PER_DAY)
-            else f"{_time(start, False)}-{_time(end, False)} {_temperature(slot)}"
+            else f"{_time(start, False)}-{_time(end, False)} {_temperature(slot, lang)}"
             for start, end, slot in runs
         )
         parts.append(f"{_days_text(group_days, DAY_NAMES[lang])} {blocks}")
@@ -234,7 +251,7 @@ def format_schedule(days: Days, language: str) -> str:
 
 
 def program_lines(days: Days, language: str) -> list[str]:
-    """One readable line per day group, e.g. `pn-pt  7:00–22:00  pokój 24 °C`."""
+    """One readable line per day group, e.g. `pn-pt  7:00–22:00  pomieszczenie 24 °C`."""
     lang = _language(language)
     words = WORDS[lang]
     groups = _groups(days)
@@ -251,5 +268,5 @@ def program_lines(days: Days, language: str) -> list[str]:
             + f"  {words['heater' if slot.target is Target.HEATER else 'room']} {slot.temperature} °C"
             for start, end, slot in runs
         )
-        lines.append(f"{_days_text(group_days, DAY_NAMES[lang])}  {blocks}")
+        lines.append(f"{_days_text(group_days, PROGRAM_DAY_NAMES[lang])}  {blocks}")
     return lines

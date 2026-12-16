@@ -13,12 +13,16 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from .const import DOMAIN
 from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
+from .errors import translated
 from .schedule_text import ScheduleTextError, format_schedule, parse_schedule, program_lines
 
 _LOGGER = logging.getLogger(__name__)
 
 MAX_STATE_LENGTH = 255  # Home Assistant's limit for a state
-TOO_LONG = "too long, see the program attribute"
+TOO_LONG = {
+    "en": "Too long, see the program attribute",
+    "pl": "Za długi, zobacz atrybut program",
+}
 
 
 async def async_setup_entry(
@@ -49,7 +53,8 @@ class TermaScheduleText(TermaEntity, TextEntity):
             self._attr_extra_state_attributes = {"program": None}
             return
         text = format_schedule(week.days, self._language())
-        self._attr_native_value = text if len(text) <= MAX_STATE_LENGTH else TOO_LONG
+        too_long = TOO_LONG["pl" if self._language().startswith("pl") else "en"]
+        self._attr_native_value = text if len(text) <= MAX_STATE_LENGTH else too_long
         self._attr_extra_state_attributes = {
             "program": "\n".join(program_lines(week.days, self._language())),
             "text": text,
@@ -60,12 +65,9 @@ class TermaScheduleText(TermaEntity, TextEntity):
         try:
             days = parse_schedule(value)
         except ScheduleTextError as err:
-            prefix = (
-                "Harmonogram nie zmieniony"
-                if self._language().startswith("pl")
-                else "Schedule not changed"
-            )
-            raise ServiceValidationError(f"{prefix}: {err.message(self._language())}") from err
+            raise translated(
+                ServiceValidationError, f"schedule_{err.key}", **err.placeholders(self._language())
+            ) from err
         week = self.coordinator.device.schedule
         if week is not None and week.days == days:
             return

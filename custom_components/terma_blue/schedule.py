@@ -238,12 +238,18 @@ class Occurrence:
     slot: Slot
 
 
-def slot_label(slot: Slot) -> str:
-    """Short text for a slot: `off`, `Room 24 °C`, `Heater 50 °C`."""
+SLOT_LABELS = {
+    "en": ("Off", "Room", "Element"),
+    "pl": ("Wyłączony", "Pomieszczenie", "Grzałka"),
+}
+
+
+def slot_label(slot: Slot, language: str = "en") -> str:
+    """Short text for a slot: `Off`, `Room 24 °C`, `Element 50 °C` (pl: `Pomieszczenie 24 °C`, …)."""
+    off, room, element = SLOT_LABELS["pl" if language.startswith("pl") else "en"]
     if slot.target is None:
-        return "off"
-    name = "Room" if slot.target is Target.ROOM else "Heater"
-    return f"{name} {slot.temperature} °C"
+        return off
+    return f"{room if slot.target is Target.ROOM else element} {slot.temperature} °C"
 
 
 def occurrences(week: WeekSchedule, start: datetime, end: datetime) -> list[Occurrence]:

@@ -13,6 +13,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 from .const import DOMAIN
 from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
+from .errors import translated
 from .protocol import KtxMode
 
 # Modes the select can write ("mode only": the heater keeps its stored setpoint).
@@ -63,7 +64,7 @@ class TermaModeSelect(TermaEntity, SelectEntity):
         """Write the mode only; timer / antifreeze / error modes cannot be selected."""
         mode = SELECTABLE.get(option)
         if mode is None:
-            raise ServiceValidationError(f"Mode {option} cannot be selected")
+            raise translated(ServiceValidationError, "mode_not_selectable", mode=option)
         if mode is self.coordinator.device.mode:
             return
         await self.coordinator.async_write(self.coordinator.device.set_mode, mode)

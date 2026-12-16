@@ -17,6 +17,11 @@ TEXTS = {
         "timer": "{t} °C",
         "timer_off": ", turns off at {at}",
         "timer_return": ", returns at {at}",
+        "antifreeze": "Antifreeze",
+        "error_overheat": "Error: overheat",
+        "error_thermistor": "Error: temperature sensor",
+        "error_work_on_dry": "Error: dry run",
+        "error_open_co": "Error: open heating circuit",
     },
     "pl": {
         "off": "Wyłączony",
@@ -25,8 +30,13 @@ TEXTS = {
         "schedule_off": "wył.",
         "until": " do {at}",
         "timer": "{t} °C",
-        "timer_off": ", wyłączy o {at}",
+        "timer_off": ", wyłączy się o {at}",
         "timer_return": ", powrót o {at}",
+        "antifreeze": "Przeciwzamrożeniowy",
+        "error_overheat": "Błąd: przegrzanie",
+        "error_thermistor": "Błąd: czujnik temperatury",
+        "error_work_on_dry": "Błąd: praca na sucho",
+        "error_open_co": "Błąd: otwarty obieg CO",
     },
 }
 TIMER_REFRESH_DELAY = timedelta(seconds=15)
@@ -47,7 +57,7 @@ def status_text(
     now: datetime,
     language: str,
 ) -> str | None:
-    """`24 °C do 22:00`, `wył. do 07:00`, `22 °C, wyłączy o 20:31`, … (pl, else en); the preset names the mode."""
+    """`24 °C do 22:00`, `wył. do 07:00`, `22 °C, wyłączy się o 20:31`, … (pl, else en); the preset names the mode."""
     text = TEXTS["pl" if language.startswith("pl") else "en"]
     temp = f"{setpoint:g}" if setpoint is not None else "?"
     if mode is None:
@@ -71,7 +81,7 @@ def status_text(
             turns_off = mode in (timer_mode(False, True), timer_mode(True, True))
             result += text["timer_off" if turns_off else "timer_return"].format(at=_hhmm(timer_end))
         return result
-    return mode.name.lower()  # antifreeze, errors
+    return text[mode.name.lower()]  # antifreeze, errors (same labels as the mode translations)
 
 
 def next_refresh(

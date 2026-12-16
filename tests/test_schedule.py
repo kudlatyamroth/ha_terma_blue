@@ -221,15 +221,18 @@ def test_capture_012_owner_schedule() -> None:
 
 
 @pytest.mark.parametrize(
-    ("slot", "label"),
+    ("slot", "language", "label"),
     [
-        (OFF, "off"),
-        (Slot(Target.ROOM, 24), "Room 24 °C"),
-        (Slot(Target.HEATER, 50), "Heater 50 °C"),
+        (OFF, "en", "Off"),
+        (Slot(Target.ROOM, 24), "en", "Room 24 °C"),
+        (Slot(Target.HEATER, 50), "en", "Element 50 °C"),
+        (OFF, "pl", "Wyłączony"),
+        (Slot(Target.ROOM, 24), "pl", "Pomieszczenie 24 °C"),
+        (Slot(Target.HEATER, 50), "pl", "Grzałka 50 °C"),
     ],
 )
-def test_slot_label(slot: Slot, label: str) -> None:
-    assert slot_label(slot) == label
+def test_slot_label(slot: Slot, language: str, label: str) -> None:
+    assert slot_label(slot, language) == label
 
 
 def test_occurrences_in_range() -> None:

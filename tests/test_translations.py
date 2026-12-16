@@ -10,6 +10,7 @@ from typing import Any, cast
 
 import pytest
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.exceptions import ServiceValidationError
 
 from custom_components.terma_blue.button import (
     TermaRefreshScheduleButton,
@@ -19,6 +20,7 @@ from custom_components.terma_blue.button import (
 from custom_components.terma_blue.climate import TermaBlueClimate
 from custom_components.terma_blue.coordinator import TermaBlueCoordinator
 from custom_components.terma_blue.entity import TermaEntity
+from custom_components.terma_blue.errors import translated
 from custom_components.terma_blue.number import (
     OPTIONS,
     TIMER_SETTINGS,
@@ -26,8 +28,10 @@ from custom_components.terma_blue.number import (
     TermaTimerNumber,
 )
 from custom_components.terma_blue.protocol import KtxDeviceClass, KtxMode
+from custom_components.terma_blue.schedule_text import ERRORS
 from custom_components.terma_blue.select import TermaAfterTimerSelect, TermaModeSelect, mode_option
 from custom_components.terma_blue.sensor import SENSORS, TermaBlueSensor
+from custom_components.terma_blue.status import TEXTS
 from custom_components.terma_blue.text import TermaScheduleText
 from tests.test_entities import _coordinator
 
@@ -219,3 +223,39 @@ def test_unknown_mode_stays_a_valid_enum_option() -> None:
     sensor = TermaBlueSensor(coordinator, next(d for d in SENSORS if d.key == "operating_mode"))
     assert sensor.native_value == "unknown_15"
     assert sensor.options is not None and "unknown_15" in sensor.options
+
+
+def test_every_exception_key_is_raised_in_code() -> None:
+    source = "\n".join(path.read_text(encoding="utf-8") for path in COMPONENT.glob("*.py"))
+    quoted = set(re.findall(r'"(\w+)"', source))
+    raised = {key for key in EXCEPTIONS if key in quoted}
+    raised |= {f"schedule_{key}" for key in ERRORS}  # text.py: f"schedule_{err.key}"
+    assert raised == EXCEPTIONS
+
+
+@pytest.mark.parametrize(
+    ("doc", "index", "prefix"),
+    [(EN, 0, "Schedule not changed: "), (PL, 1, "Nie zmieniono harmonogramu: ")],
+    ids=["en", "pl"],
+)
+def test_schedule_text_errors_match_translations(
+    doc: dict[str, Any], index: int, prefix: str
+) -> None:
+    for key, texts in ERRORS.items():
+        assert doc["exceptions"][f"schedule_{key}"]["message"] == prefix + texts[index], key
+
+
+@pytest.mark.parametrize(("doc", "language"), [(EN, "en"), (PL, "pl")], ids=["en", "pl"])
+def test_status_labels_match_mode_states(doc: dict[str, Any], language: str) -> None:
+    states = doc["entity"]["sensor"]["operating_mode"]["state"]
+    for mode in (KtxMode.ANTIFREEZE, *(m for m in KtxMode if m.name.startswith("ERROR"))):
+        key = mode.name.lower()
+        assert TEXTS[language][key] == states[key]
+
+
+def test_translated_error_keeps_key_and_english_fallback() -> None:
+    err = translated(ServiceValidationError, "temperature_out_of_range", min=30, max=60)
+    assert str(err) == "Temperature must be between 30 and 60 °C."
+    assert err.translation_domain == "terma_blue"
+    assert err.translation_key == "temperature_out_of_range"
+    assert err.translation_placeholders == {"min": "30", "max": "60"}

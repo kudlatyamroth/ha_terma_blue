@@ -275,7 +275,7 @@ def test_start_timer_action_maps_entity_kind() -> None:
         ("coordinator.start_timer", (5, 22, False), {"turn_off": True}),
         ("coordinator.start_timer", (60, 45, True), {"turn_off": False}),
     ]
-    with pytest.raises(ServiceValidationError, match="30–60"):
+    with pytest.raises(ServiceValidationError, match="between 30 and 60"):
         asyncio.run(_climate(coordinator, room=False).async_start_timer(5, 25, "turn_off"))
 
 

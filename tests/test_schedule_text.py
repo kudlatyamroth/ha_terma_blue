@@ -39,11 +39,22 @@ def test_owner_program_round_trip() -> None:
 
 def test_program_lines() -> None:
     assert program_lines(OWNER, "pl") == [
-        "pn-pt  7:00–22:00  pokój 24 °C",
-        "sb-nd  7:00–23:00  pokój 24 °C",
+        "pn-pt  7:00–22:00  pomieszczenie 24 °C",
+        "sb-nd  7:00–23:00  pomieszczenie 24 °C",
     ]
+    days = parse_schedule("sa 45g; śr 7-8 22")
+    assert program_lines(days, "en") == ["we  7:00–8:00  room 22 °C", "sa  all day  element 45 °C"]
+    assert program_lines(days, "pl") == [
+        "śr  7:00–8:00  pomieszczenie 22 °C",
+        "sb  cały dzień  grzałka 45 °C",
+    ]
+
+
+def test_element_suffix_per_language() -> None:
     days = parse_schedule("sa 45g")
-    assert program_lines(days, "en") == ["sa  all day  heater 45 °C"]
+    assert format_schedule(days, "pl") == "sb 45g"
+    assert format_schedule(days, "en") == "sa 45h"
+    assert parse_schedule("sa 45h") == days
 
 
 @pytest.mark.parametrize(
@@ -83,12 +94,12 @@ def test_polish_aliases_and_off() -> None:
         ("xx 7-22 24", "unknown day"),
         ("pt-pn 7-22 24", "must go forward"),
         ("pn 7-22 24; pn-wt 8-9 20", "listed twice"),
-        ("pn", "no blocks"),
+        ("pn", "no time blocks"),
         ("pn 7-22", "expected FROM-TO TEMP"),
         ("pn 22-7 24", "start must be before end"),
         ("pn 7-10 24, 9-12 22", "blocks overlap"),
-        ("pn 7-22 35", "room 15-30"),
-        ("pn 7-22 25g", "heater 30-60"),
+        ("pn 7-22 35", "room temperature must be 15–30"),
+        ("pn 7-22 25g", "element temperature must be 30–60"),
     ],
 )
 def test_parse_errors(text: str, message: str) -> None:
@@ -105,5 +116,12 @@ def test_payload_has_padding() -> None:
 def test_errors_in_polish() -> None:
     with pytest.raises(ScheduleTextError) as err:
         parse_schedule("pn 7:15-22 24")
-    assert err.value.message("pl") == "pn 7:15: tylko pełne godziny lub połówki, 0-24"
-    assert err.value.message("en") == str(err.value) == "pn 7:15: only full or half hours, 0-24"
+    assert err.value.message("pl") == "pn 7:15: tylko pełne godziny lub połówki, 0–24."
+    assert err.value.message("en") == str(err.value) == "pn 7:15: only full or half hours, 0–24."
+
+
+def test_repeated_day_named_in_the_language() -> None:
+    with pytest.raises(ScheduleTextError) as err:
+        parse_schedule("pn 7-22 24; pn-wt 8-9 20")
+    assert err.value.message("pl") == "pn-wt: dzień pn wpisany dwa razy."
+    assert err.value.message("en") == "pn-wt: day mo is listed twice."

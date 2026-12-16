@@ -34,14 +34,19 @@ from .entity import TermaEntity
 from .protocol import MODE_MASK, KtxDeviceClass, KtxMode
 from .schedule import next_change, slot_at, slot_label
 
-WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+WEEKDAYS = {
+    "en": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+    "pl": ("pn", "wt", "śr", "cz", "pt", "sb", "nd"),
+}
 
 
 @dataclass(frozen=True, kw_only=True)
 class TermaSensorDescription(SensorEntityDescription):
     """Sensor description with a value getter on the device."""
 
-    value_fn: Callable[[TermaBlueDevice], float | int | str | datetime | None]
+    value_fn: Callable[[TermaBlueDevice], float | int | str | datetime | None] = lambda _: None
+    # Texts in the HA language (clock, schedule target); used instead of value_fn when set.
+    text_fn: Callable[[TermaBlueDevice, str], str | None] | None = None
 
 
 def _mode_value(device: TermaBlueDevice) -> str | None:
@@ -51,16 +56,17 @@ def _mode_value(device: TermaBlueDevice) -> str | None:
     return f"unknown_{raw[0] & MODE_MASK}" if raw else None
 
 
-def _clock_value(device: TermaBlueDevice) -> str | None:
+def _clock_value(device: TermaBlueDevice, language: str) -> str | None:
     clock = device.clock
     if clock is None:
         return None
-    return f"{WEEKDAYS[clock.weekday - 1]} {clock.hour:02d}:{clock.minute:02d}"
+    days = WEEKDAYS["pl" if language.startswith("pl") else "en"]
+    return f"{days[clock.weekday - 1]} {clock.hour:02d}:{clock.minute:02d}"
 
 
-def _schedule_target_now(device: TermaBlueDevice) -> str | None:
+def _schedule_target_now(device: TermaBlueDevice, language: str) -> str | None:
     week = device.schedule
-    return None if week is None else slot_label(slot_at(week, dt_util.now()))
+    return None if week is None else slot_label(slot_at(week, dt_util.now()), language)
 
 
 def _schedule_next_change(device: TermaBlueDevice) -> datetime | None:
@@ -160,7 +166,7 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
     TermaSensorDescription(
         key="schedule_target_now",
         icon="mdi:calendar-today",
-        value_fn=_schedule_target_now,
+        text_fn=_schedule_target_now,
     ),
     TermaSensorDescription(
         key="schedule_next_change",
@@ -183,7 +189,12 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda d: d.schedule_last_read,
     ),
-    _diagnostic("device_clock", "mdi:clock-outline", _clock_value),
+    TermaSensorDescription(
+        key="device_clock",
+        icon="mdi:clock-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        text_fn=_clock_value,
+    ),
     TermaSensorDescription(
         key="device_class",
         icon="mdi:information-outline",
@@ -234,10 +245,15 @@ class TermaBlueSensor(TermaEntity, SensorEntity):
         super().__init__(coordinator, description.key)
         self.entity_description = description
         self._value_fn = description.value_fn
+        self._text_fn = description.text_fn
         self._update_attrs()
 
     def _update_attrs(self) -> None:
-        value = self._value_fn(self.coordinator.device)
+        device = self.coordinator.device
+        if self._text_fn is not None:
+            value = self._text_fn(device, self._language())
+        else:
+            value = self._value_fn(device)
         options = self.entity_description.options
         if options is not None and value is not None and value not in options:
             # An unknown mode byte (`unknown_<n>`) stays visible for captures.
