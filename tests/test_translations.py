@@ -5,12 +5,31 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any
+from types import SimpleNamespace
+from typing import Any, cast
 
 import pytest
+from homeassistant.config_entries import ConfigEntry
 
+from custom_components.terma_blue.button import (
+    TermaRefreshScheduleButton,
+    TermaResetCounterButton,
+    TermaStopTimerButton,
+)
+from custom_components.terma_blue.climate import TermaBlueClimate
+from custom_components.terma_blue.coordinator import TermaBlueCoordinator
+from custom_components.terma_blue.entity import TermaEntity
+from custom_components.terma_blue.number import (
+    OPTIONS,
+    TIMER_SETTINGS,
+    TermaOptionNumber,
+    TermaTimerNumber,
+)
 from custom_components.terma_blue.protocol import KtxDeviceClass, KtxMode
-from custom_components.terma_blue.select import mode_option
+from custom_components.terma_blue.select import TermaAfterTimerSelect, TermaModeSelect, mode_option
+from custom_components.terma_blue.sensor import SENSORS, TermaBlueSensor
+from custom_components.terma_blue.text import TermaScheduleText
+from tests.test_entities import _coordinator
 
 COMPONENT = Path(__file__).parent.parent / "custom_components" / "terma_blue"
 STRINGS = json.loads((COMPONENT / "strings.json").read_text(encoding="utf-8"))
@@ -139,3 +158,64 @@ def test_after_timer_matches_service_selector(doc: dict[str, Any]) -> None:
 def test_every_exception_has_a_message(doc: dict[str, Any]) -> None:
     assert set(doc["exceptions"]) == EXCEPTIONS
     assert all(item["message"] for item in doc["exceptions"].values())
+
+
+def _all_entities() -> list[tuple[str, TermaEntity]]:
+    coordinator = _coordinator("003-manual-room")
+    extra = SimpleNamespace(
+        device=coordinator.device,
+        timer_end=None,
+        timer_turn_off=False,
+        timer_minutes=60,
+        timer_room_temp=22,
+        timer_element_temp=45,
+    )
+    c = cast(TermaBlueCoordinator, extra)
+    entry = cast(ConfigEntry, SimpleNamespace(options={}))
+    return [
+        ("climate", TermaBlueClimate(c, use_room_temp=True)),
+        ("climate", TermaBlueClimate(c, use_room_temp=False)),
+        ("select", TermaModeSelect(c)),
+        ("select", TermaAfterTimerSelect(c)),
+        ("button", TermaRefreshScheduleButton(c)),
+        ("button", TermaStopTimerButton(c)),
+        ("button", TermaResetCounterButton(c)),
+        *(("number", TermaOptionNumber(c, entry, d)) for d in OPTIONS),
+        *(("number", TermaTimerNumber(c, d)) for d in TIMER_SETTINGS),
+        ("text", TermaScheduleText(c)),
+        *(("sensor", TermaBlueSensor(c, d)) for d in SENSORS),
+    ]
+
+
+def test_live_entities_use_translations() -> None:
+    """Every entity has a translation key with a name, and no hardcoded name shadows it."""
+    entities = _all_entities()
+    assert len(entities) == 39
+    assert {(p, e.translation_key) for p, e in entities} == {
+        (p, k) for p, keys in ENTITY_KEYS.items() for k in keys
+    }
+    for _, entity in entities:
+        assert not hasattr(entity, "_attr_name"), entity.translation_key
+        description = getattr(entity, "entity_description", None)
+        assert not isinstance(getattr(description, "name", None), str), entity.translation_key
+
+
+@pytest.mark.parametrize("doc", [EN, PL], ids=["en", "pl"])
+def test_live_options_translated(doc: dict[str, Any]) -> None:
+    for platform, entity in _all_entities():
+        options = getattr(entity, "options", None)
+        if options is None:
+            continue
+        states = doc["entity"][platform][entity.translation_key]["state"]
+        assert set(options) <= set(states), entity.translation_key
+
+
+def test_unknown_mode_stays_a_valid_enum_option() -> None:
+    coordinator = _coordinator("003-manual-room")
+    device = coordinator.device
+    device.raw["mode"] = bytes([0x0F])  # not a KtxMode
+    device._decode(device.raw["room"], device.raw["element"], device.raw["mode"])
+    assert device.mode is None
+    sensor = TermaBlueSensor(coordinator, next(d for d in SENSORS if d.key == "operating_mode"))
+    assert sensor.native_value == "unknown_15"
+    assert sensor.options is not None and "unknown_15" in sensor.options

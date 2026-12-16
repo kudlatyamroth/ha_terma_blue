@@ -34,11 +34,21 @@ class TermaEntity(CoordinatorEntity[TermaBlueCoordinator]):
         """Initialize the entity."""
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.device.address}_{key}"
+        self._attr_translation_key = key  # names and states come from translations/
         self._attr_device_info = device_info(coordinator)
 
     def _update_attrs(self) -> None:
         """Copy device state into `_attr_*` values."""
         raise NotImplementedError
+
+    def _language(self) -> str:
+        """HA language for texts built in Python; English until the entity is added."""
+        return self.hass.config.language if self.hass is not None else "en"
+
+    async def async_added_to_hass(self) -> None:
+        """Recompute once `hass` is set, so language-dependent texts do not wait for a poll."""
+        await super().async_added_to_hass()
+        self._update_attrs()
 
     def _handle_coordinator_update(self) -> None:
         self._update_attrs()

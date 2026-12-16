@@ -43,7 +43,6 @@ async def async_setup_entry(
 class TermaModeSelect(TermaEntity, SelectEntity):
     """Operating mode. Timer, antifreeze and error modes appear only while active (read-only)."""
 
-    _attr_name = "Mode"
     _attr_icon = "mdi:radiator"
 
     def __init__(self, coordinator: TermaBlueCoordinator) -> None:
@@ -77,9 +76,7 @@ AFTER_TIMER_RETURN = "return_to_previous"
 class TermaAfterTimerSelect(TermaEntity, SelectEntity, RestoreEntity):
     """What a timer from the Timer preset does at its end; survives a restart."""
 
-    _attr_name = "After Timer"
     _attr_icon = "mdi:timer-check-outline"
-    _attr_translation_key = "after_timer"
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator: TermaBlueCoordinator) -> None:

@@ -55,7 +55,6 @@ def _apply_schedule_interval(coordinator: TermaBlueCoordinator, value: int) -> N
 OPTIONS: tuple[TermaOptionDescription, ...] = (
     TermaOptionDescription(
         key=CONF_RATED_POWER,
-        name="Rated Power",
         icon="mdi:flash",
         native_min_value=MIN_RATED_POWER,
         native_max_value=MAX_RATED_POWER,
@@ -66,7 +65,6 @@ OPTIONS: tuple[TermaOptionDescription, ...] = (
     ),
     TermaOptionDescription(
         key=CONF_SCHEDULE_INTERVAL,
-        name="Schedule Refresh Interval",
         icon="mdi:calendar-refresh",
         native_min_value=MIN_SCHEDULE_INTERVAL,
         native_max_value=MAX_SCHEDULE_INTERVAL,
@@ -82,7 +80,6 @@ OPTIONS: tuple[TermaOptionDescription, ...] = (
 TIMER_SETTINGS: tuple[NumberEntityDescription, ...] = (
     NumberEntityDescription(
         key="timer_minutes",
-        name="Timer Duration",
         icon="mdi:timer-cog-outline",
         native_min_value=1,
         native_max_value=MAX_TIMER_MINUTES,
@@ -91,7 +88,6 @@ TIMER_SETTINGS: tuple[NumberEntityDescription, ...] = (
     ),
     NumberEntityDescription(
         key="timer_room_temp",
-        name="Timer Room Temperature",
         icon="mdi:home-thermometer-outline",
         native_min_value=MIN_ROOM_TEMP,
         native_max_value=MAX_ROOM_TEMP,
@@ -100,7 +96,6 @@ TIMER_SETTINGS: tuple[NumberEntityDescription, ...] = (
     ),
     NumberEntityDescription(
         key="timer_element_temp",
-        name="Timer Heater Temperature",
         icon="mdi:radiator",
         native_min_value=MIN_ELEMENT_TEMP,
         native_max_value=MAX_ELEMENT_TEMP,

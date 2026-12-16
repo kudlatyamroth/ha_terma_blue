@@ -31,7 +31,7 @@ from .api import (
 from .const import DOMAIN
 from .coordinator import TermaBlueCoordinator
 from .entity import TermaEntity
-from .protocol import MODE_MASK
+from .protocol import MODE_MASK, KtxDeviceClass, KtxMode
 from .schedule import next_change, slot_at, slot_label
 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
@@ -74,7 +74,6 @@ def _mode_flag_value(device: TermaBlueDevice) -> int | None:
 
 def _b8(
     key: str,
-    name: str,
     icon: str,
     enabled: bool = True,
     state_class: SensorStateClass = SensorStateClass.MEASUREMENT,
@@ -84,7 +83,6 @@ def _b8(
 
     return TermaSensorDescription(
         key=key,
-        name=name,
         icon=icon,
         entity_category=EntityCategory.DIAGNOSTIC,
         entity_registry_enabled_default=enabled,
@@ -93,9 +91,9 @@ def _b8(
     )
 
 
-def _diagnostic(key: str, name: str, icon: str, fn: Callable[[TermaBlueDevice], str | int | None]):
+def _diagnostic(key: str, icon: str, fn: Callable[[TermaBlueDevice], str | int | None]):
     return TermaSensorDescription(
-        key=key, name=name, icon=icon, entity_category=EntityCategory.DIAGNOSTIC, value_fn=fn
+        key=key, icon=icon, entity_category=EntityCategory.DIAGNOSTIC, value_fn=fn
     )
 
 
@@ -107,10 +105,9 @@ def _raw_value(key: str) -> Callable[[TermaBlueDevice], str | None]:
     return get
 
 
-def _temperature(key: str, name: str, fn: Callable[[TermaBlueDevice], float | None]):
+def _temperature(key: str, fn: Callable[[TermaBlueDevice], float | None]):
     return TermaSensorDescription(
         key=key,
-        name=name,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
@@ -119,24 +116,22 @@ def _temperature(key: str, name: str, fn: Callable[[TermaBlueDevice], float | No
 
 
 SENSORS: tuple[TermaSensorDescription, ...] = (
-    _temperature(
-        "current_room_temperature", "Current Room Temperature", lambda d: d.current_room_temp
-    ),
-    _temperature("target_room_temperature", "Target Room Temperature", lambda d: d.room_setpoint),
+    _temperature("current_room_temperature", lambda d: d.current_room_temp),
+    _temperature("target_room_temperature", lambda d: d.room_setpoint),
     _temperature(
         "current_element_temperature",
-        "Current Element Temperature",
         lambda d: d.current_element_temp,
     ),
-    _temperature(
-        "target_element_temperature", "Target Element Temperature", lambda d: d.element_setpoint
-    ),
+    _temperature("target_element_temperature", lambda d: d.element_setpoint),
     TermaSensorDescription(
-        key="operating_mode", name="Operating Mode", icon="mdi:cog", value_fn=_mode_value
+        key="operating_mode",
+        icon="mdi:cog",
+        device_class=SensorDeviceClass.ENUM,
+        options=[mode.name.lower() for mode in KtxMode],
+        value_fn=_mode_value,
     ),
     TermaSensorDescription(
         key="timer_remaining",
-        name="Timer Remaining",
         icon="mdi:timer-outline",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.MINUTES,
@@ -145,7 +140,6 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
     # Counter of the device since its last reset; TOTAL_INCREASING handles a reset to 0.
     TermaSensorDescription(
         key="heating_time",
-        name="Heating Time",
         icon="mdi:timer-sand",
         device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.TOTAL_INCREASING,
@@ -157,7 +151,6 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
     ),
     TermaSensorDescription(
         key="heating_energy",
-        name="Energy",
         device_class=SensorDeviceClass.ENERGY,
         state_class=SensorStateClass.TOTAL_INCREASING,
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
@@ -166,20 +159,17 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
     ),
     TermaSensorDescription(
         key="schedule_target_now",
-        name="Schedule Target Now",
         icon="mdi:calendar-today",
         value_fn=_schedule_target_now,
     ),
     TermaSensorDescription(
         key="schedule_next_change",
-        name="Schedule Next Change",
         icon="mdi:calendar-arrow-right",
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=_schedule_next_change,
     ),
     TermaSensorDescription(
         key="schedule_early_start",
-        name="Schedule Early Start",
         icon="mdi:clock-start",
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.DURATION,
@@ -188,40 +178,39 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
     ),
     TermaSensorDescription(
         key="schedule_last_read",
-        name="Schedule Last Read",
         icon="mdi:calendar-sync",
         entity_category=EntityCategory.DIAGNOSTIC,
         device_class=SensorDeviceClass.TIMESTAMP,
         value_fn=lambda d: d.schedule_last_read,
     ),
-    _diagnostic("device_clock", "Heater Clock", "mdi:clock-outline", _clock_value),
-    _diagnostic(
-        "device_class", "Device Class", "mdi:information-outline", lambda d: d.device_class
+    _diagnostic("device_clock", "mdi:clock-outline", _clock_value),
+    TermaSensorDescription(
+        key="device_class",
+        icon="mdi:information-outline",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        device_class=SensorDeviceClass.ENUM,
+        options=[device_class.value for device_class in KtxDeviceClass],
+        value_fn=lambda d: d.device_class,
     ),
-    _diagnostic("mode_flag", "Mode Bit 7", "mdi:flag-outline", _mode_flag_value),
+    _diagnostic("mode_flag", "mdi:flag-outline", _mode_flag_value),
     # b8 fields (SPEC-008, capture 021); power has no unit, the app does not state one.
-    _b8("regulator_fill", "Power Regulator Fill", "mdi:pulse"),
-    _b8("calculated_power", "Calculated Power", "mdi:flash"),
-    _b8("pid_value", "PID Value", "mdi:tune-variant", enabled=False),
+    _b8("regulator_fill", "mdi:pulse"),
+    _b8("calculated_power", "mdi:flash"),
+    _b8("pid_value", "mdi:tune-variant", enabled=False),
     _b8(
         "watchdog_resets",
-        "Watchdog Resets",
         "mdi:restart-alert",
         enabled=False,
         state_class=SensorStateClass.TOTAL_INCREASING,
     ),
     # Raw payloads for captures (docs/protocol/captures/), hex with spaces.
-    _diagnostic("raw_room", "Raw Room Payload", "mdi:hexadecimal", _raw_value(RAW_ROOM)),
-    _diagnostic("raw_element", "Raw Element Payload", "mdi:hexadecimal", _raw_value(RAW_ELEMENT)),
-    _diagnostic("raw_mode", "Raw Mode Payload", "mdi:hexadecimal", _raw_value(RAW_MODE)),
-    _diagnostic(
-        "raw_counter", "Raw Heating Counter Payload", "mdi:hexadecimal", _raw_value(RAW_COUNTER)
-    ),
-    _diagnostic("raw_clock", "Raw Clock Payload", "mdi:hexadecimal", _raw_value(RAW_CLOCK)),
-    _diagnostic("raw_timer", "Raw Timer Payload", "mdi:hexadecimal", _raw_value(RAW_TIMER)),
-    _diagnostic(
-        "raw_diagnostic", "Raw Diagnostic Payload", "mdi:hexadecimal", _raw_value(RAW_DIAGNOSTIC)
-    ),
+    _diagnostic("raw_room", "mdi:hexadecimal", _raw_value(RAW_ROOM)),
+    _diagnostic("raw_element", "mdi:hexadecimal", _raw_value(RAW_ELEMENT)),
+    _diagnostic("raw_mode", "mdi:hexadecimal", _raw_value(RAW_MODE)),
+    _diagnostic("raw_counter", "mdi:hexadecimal", _raw_value(RAW_COUNTER)),
+    _diagnostic("raw_clock", "mdi:hexadecimal", _raw_value(RAW_CLOCK)),
+    _diagnostic("raw_timer", "mdi:hexadecimal", _raw_value(RAW_TIMER)),
+    _diagnostic("raw_diagnostic", "mdi:hexadecimal", _raw_value(RAW_DIAGNOSTIC)),
 )
 
 
@@ -248,4 +237,9 @@ class TermaBlueSensor(TermaEntity, SensorEntity):
         self._update_attrs()
 
     def _update_attrs(self) -> None:
-        self._attr_native_value = self._value_fn(self.coordinator.device)
+        value = self._value_fn(self.coordinator.device)
+        options = self.entity_description.options
+        if options is not None and value is not None and value not in options:
+            # An unknown mode byte (`unknown_<n>`) stays visible for captures.
+            self._attr_options = [*options, str(value)]
+        self._attr_native_value = value

@@ -34,7 +34,6 @@ async def async_setup_entry(
 class TermaScheduleText(TermaEntity, TextEntity):
     """The heater's weekly program, e.g. `pn-pt 7-22 24; sb-nd 7-23 24`; setting it uploads it."""
 
-    _attr_name = "Schedule"
     _attr_icon = "mdi:calendar-edit"
     _attr_native_max = MAX_STATE_LENGTH
 
@@ -42,9 +41,6 @@ class TermaScheduleText(TermaEntity, TextEntity):
         """Initialize the text."""
         super().__init__(coordinator, "schedule_text")
         self._update_attrs()
-
-    def _language(self) -> str:
-        return self.hass.config.language if self.hass is not None else "en"
 
     def _update_attrs(self) -> None:
         week = self.coordinator.device.schedule

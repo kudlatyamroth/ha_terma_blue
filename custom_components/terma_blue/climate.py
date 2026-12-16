@@ -93,16 +93,13 @@ class TermaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
         self._use_room_temp = use_room_temp
         self._manual_mode = KtxMode.MANUAL_ROOM if use_room_temp else KtxMode.MANUAL_ELEMENT
         self._schedule_mode = KtxMode.SCHEDULE_ROOM if use_room_temp else KtxMode.SCHEDULE_ELEMENT
-        self._attr_translation_key = "room_climate" if use_room_temp else "element_climate"
         self._own_modes = ROOM_MODES if use_room_temp else ELEMENT_MODES
         self._last_setpoint: int | None = None  # seen while a mode of this kind ran
         self._attr_hvac_modes = [HVACMode.OFF, HVACMode.HEAT]
         self._attr_preset_modes = [PRESET_MANUAL, PRESET_SCHEDULE, PRESET_TIMER]
         if use_room_temp:
-            self._attr_name = "Room Temperature"
             self._attr_min_temp, self._attr_max_temp = MIN_ROOM_TEMP, MAX_ROOM_TEMP
         else:
-            self._attr_name = "Element Temperature"
             self._attr_min_temp, self._attr_max_temp = MIN_ELEMENT_TEMP, MAX_ELEMENT_TEMP
         self._update_attrs()
 
@@ -157,7 +154,7 @@ class TermaBlueClimate(TermaEntity, ClimateEntity, RestoreEntity):
                 self.coordinator.timer_end,
                 device.schedule,
                 dt_util.now(),
-                self.hass.config.language if self.hass is not None else "en",
+                self._language(),
             ),
         }
 

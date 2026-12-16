@@ -32,7 +32,6 @@ async def async_setup_entry(
 class TermaRefreshScheduleButton(TermaEntity, ButtonEntity):
     """Read the schedule from the heater now; restarts the refresh interval."""
 
-    _attr_name = "Refresh Schedule"
     _attr_icon = "mdi:calendar-refresh"
 
     def __init__(self, coordinator: TermaBlueCoordinator) -> None:
@@ -50,7 +49,6 @@ class TermaRefreshScheduleButton(TermaEntity, ButtonEntity):
 class TermaStopTimerButton(TermaEntity, ButtonEntity):
     """End a running timer: back to the mode before it (stored by start_timer), else off."""
 
-    _attr_name = "Stop Timer"
     _attr_icon = "mdi:timer-off-outline"
 
     def __init__(self, coordinator: TermaBlueCoordinator) -> None:
@@ -68,7 +66,6 @@ class TermaStopTimerButton(TermaEntity, ButtonEntity):
 class TermaResetCounterButton(TermaEntity, ButtonEntity):
     """Zero the heater's heating-time counter (b4); the energy sensor sees a meter reset."""
 
-    _attr_name = "Reset Heating Counter"
     _attr_icon = "mdi:counter"
     _attr_entity_category = EntityCategory.CONFIG
 
