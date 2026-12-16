@@ -1,6 +1,6 @@
 # SPEC-002: ESP32 / ESPHome pairing guide
 
-- **Status:** ✅ Approved (2026-12-16)
+- **Status:** ✅ Complete (2026-12-16)
 - **Date Created:** 2026-12-08
 - **Area:** Docs, ESPHome
 - **Related:** `PLAN.md` stage 2, `docs/esphome/ktx4-pairing.yaml`
@@ -113,18 +113,24 @@ substitution merged into the existing `substitutions:`).
 
 ## 6. Verification Plan
 
-- [ ] Owner reads the guide and confirms it matches what they did.
-- [ ] Optional: owner re-pairs from scratch following only the guide.
+- [x] Owner reads the guide and confirms it matches what they did (2026-12-16).
+- [ ] Optional: owner re-pairs from scratch following only the guide (re-pairing stays "(not tested)" until then).
 
 ## 7. Step-by-Step Checklist
 
 - [x] **Step 1:** Save the working YAML (`docs/esphome/ktx4-pairing.yaml`).
 - [x] **Step 2:** (2026-12-16; how it fits together, requirements, pairing blocks for SLZB-06 (owner's YAML) and a plain ESP32 (not tested), pair, remove blocks, add integration, `bluetoothctl` alternative from the MOA guide (did not work here), troubleshooting; re-pairing by erasing the ESP32 flash marked not tested) Write `docs/esphome/README.md` with the owner's answers (questions 6–10).
 - [x] **Step 3:** (2026-12-16; README "Pairing" links the guide and says the bond lives on the ESP32; AGENTS router updated; PLAN mentions left as history) Remove `PAIRING_GUIDE.md`, update links in README "Pairing" and the YAML header.
-- [ ] **Step 4:** LESSONS + STATUS update.
+- [x] **Step 4:** (2026-12-16) LESSONS + STATUS update.
 
 ## 8. Retro
 
-- **Obstacles:**
-- **Root cause & solution:**
-- **Entries added to `docs/LESSONS.md`:**
+- **Obstacles:** `bluetoothctl` pairing (the inherited method) did not work; the ESP32 connected
+  but never asked for the passkey; the pairing `ble_client` blocked HA; the draft waited a week and
+  the owner's node YAML had been kept only as a description.
+- **Root cause & solution:** the heater asks for the passkey only on access to a protected
+  characteristic → pairing sensor on `d97352b1`; one connection at a time → remove the pairing
+  blocks; the bond lives on the ESP32 and `pair()` in every connection uses it → that ESP32 stays
+  the proxy. One guide in `docs/esphome/README.md`, unobserved claims marked "(not tested)".
+- **Entries added to `docs/LESSONS.md`:** the pairing entries of 2026-12-08 / 2026-12-15 already
+  covered the mechanism; added: the bond lives only on the pairing ESP32.

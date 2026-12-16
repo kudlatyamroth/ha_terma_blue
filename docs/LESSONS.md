@@ -23,6 +23,11 @@ Format: **Title** — *Symptom* → *Root Cause* → *Rule / Fix* (with date and
   - *Root Cause:* the heater allows a single connection; ESPHome `ble_client` holds it permanently.
   - *Rule / Fix:* after pairing remove `ble_client` from the ESP32 and leave only the Bluetooth proxy. The integration must connect, do its work and disconnect (no persistent connection), and anything else talking to the heater (BlueLine app, a second proxy) will block it.
 
+- **The bond lives only on the pairing ESP32 (2026-12-16, SPEC-002)**
+  - *Symptom:* a second Bluetooth adapter on the HA host never connected to the heater; the ESP32 that paired always did, also after a reflash.
+  - *Root Cause:* the bond keys are stored on the adapter that paired (ESP32 NVS, kept across "Install"); other adapters have none, so encryption fails.
+  - *Rule / Fix:* the pairing ESP32 must stay the proxy HA uses for the heater; tell users so, and keep it in range rather than adding adapters.
+
 - **`pair()` on every connection is required through the ESPHome proxy (2026-12-15)**
   - *Symptom:* after removing `client.pair()` from each connection (to match the apps, which pair only once) every HA read failed; reverted.
   - *Root Cause:* a phone encrypts the link with its stored bond by itself; through the ESPHome Bluetooth proxy the ESP32 encrypts only when asked, and `pair()` is that request (with an existing bond it just encrypts).

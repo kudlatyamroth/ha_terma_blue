@@ -53,7 +53,7 @@ Na tym etapie logika BLE się nie zmienia.
 9. Weryfikacja: `just py-check`, `just test`, hassfest + HACS (CI), `grep -ri moa` = tylko
    wzmianki o pochodzeniu forka.
 
-## Etap 2 — SPEC-002: Instrukcja połączenia przez ESP32 (ESPHome)
+## Etap 2 — SPEC-002: Instrukcja połączenia przez ESP32 (ESPHome) ✅ (2026-12-16)
 
 Cel: działająca, powtarzalna instrukcja dla KTX 4. `bluetoothctl` u nas nie działał,
 połączenie udało się dopiero przez ESP32.
@@ -65,7 +65,7 @@ połączenie udało się dopiero przez ESP32.
 3. Przepisać sekcję „Setup” w `README.md` i `PAIRING_GUIDE.md`: ESP32 jako ścieżka główna,
    `bluetoothctl` jako „może zadziałać, u nas nie zadziałało” albo usunąć.
 4. Sekcja Troubleshooting z realnymi błędami z naszych prób.
-5. **Decyzja architektoniczna (patrz pytania):** czy integracja HA ma łączyć się z grzałką
+5. **Decyzja architektoniczna** (zapadła: integracja przez `bluetooth_proxy`, ESP32 trzyma klucz; SPEC-002): czy integracja HA ma łączyć się z grzałką
    przez `bluetooth_proxy` na ESP32 (obecna architektura, wymaga parowania przez proxy),
    czy ESP32 sam trzyma połączenie (`ble_client`) i wystawia encje do HA przez ESPHome.
    Od tego zależy, czy custom integration w ogóle zostaje, czy repo staje się „ESPHome config +
