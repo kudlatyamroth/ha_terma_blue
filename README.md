@@ -9,8 +9,6 @@ Home Assistant custom integration for **Terma MOA Blue** electric heating elemen
 
 This integration allows you to control Terma MOA Blue bathroom radiator heating elements directly from Home Assistant without requiring the official Terma BlueLine Next mobile app.
 
-If you need (or want) to use my own thermostat card, go to my Terma MOA Blue repository, open the "HA_custom_thermostat_panel" folder, and install it in your HomeAssistant according to the instructions. [GitHub Terma MOA Blue](https://github.com/johnfromul/terma_moa_blue)
-
 
 ![Terma MOA Blue](https://en.termaheat.com/images/logo_terma_red_horizontal_2.svg)
 
@@ -162,8 +160,23 @@ Add a thermostat card to your dashboard:
 
 ```yaml
 type: thermostat
-entity: climate.terma_wireless_element
+entity: climate.ktx4_blue_terma_element_temperature
 ```
+
+Both thermostats (element and room) side by side:
+
+```yaml
+type: horizontal-stack
+cards:
+  - type: thermostat
+    entity: climate.ktx4_blue_terma_element_temperature
+  - type: thermostat
+    entity: climate.ktx4_blue_terma_room_temperature
+```
+
+Example entity IDs are for a heater named `KTX4 Blue TERMA` with no area. Yours depend on the
+area and name (e.g. `climate.bathroom_ktx4_blue_terma_room_temperature`); check them on the device
+page.
 
 ### Via Services
 
@@ -171,7 +184,7 @@ entity: climate.terma_wireless_element
 ```yaml
 service: climate.set_hvac_mode
 target:
-  entity_id: climate.terma_wireless_element
+  entity_id: climate.ktx4_blue_terma_element_temperature
 data:
   hvac_mode: heat
 ```
@@ -180,7 +193,7 @@ data:
 ```yaml
 service: climate.set_temperature
 target:
-  entity_id: climate.terma_wireless_element
+  entity_id: climate.ktx4_blue_terma_element_temperature
 data:
   temperature: 50
 ```
@@ -189,7 +202,7 @@ data:
 ```yaml
 service: climate.set_hvac_mode
 target:
-  entity_id: climate.terma_wireless_element
+  entity_id: climate.ktx4_blue_terma_element_temperature
 data:
   hvac_mode: "off"
 ```
@@ -207,19 +220,19 @@ automation:
     action:
       - service: climate.set_hvac_mode
         target:
-          entity_id: climate.terma_wireless_element
+          entity_id: climate.ktx4_blue_terma_element_temperature
         data:
           hvac_mode: heat
       - service: climate.set_temperature
         target:
-          entity_id: climate.terma_wireless_element
+          entity_id: climate.ktx4_blue_terma_element_temperature
         data:
           temperature: 55
       - delay:
           minutes: 30
       - service: climate.set_hvac_mode
         target:
-          entity_id: climate.terma_wireless_element
+          entity_id: climate.ktx4_blue_terma_element_temperature
         data:
           hvac_mode: "off"
 ```
@@ -273,6 +286,26 @@ remove CC:22:37:11:47:6D
 2. Check wattmeter: should show ~600W when heating
 3. Enable debug logging (see below)
 4. Check that heating mode is set correctly
+
+### Integration Not Showing in the List
+
+Check that the files are in `custom_components/terma_blue/`, restart Home Assistant and reload
+the browser page (Ctrl+F5).
+
+### "Already configured"
+
+The heater is already added. Remove the old entry in Settings → Devices & Services and add it
+again.
+
+### "Unable to connect"
+
+The heater accepts only one Bluetooth connection at a time: close the Terma app on your phone.
+If the heater was never paired with Home Assistant, pair it first (see
+[PAIRING_GUIDE.md](PAIRING_GUIDE.md)).
+
+### Multiple Heaters
+
+Pair and add each heater separately; each one gets its own device and entities.
 
 ### Debug Logging
 

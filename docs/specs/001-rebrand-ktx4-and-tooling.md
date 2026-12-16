@@ -144,7 +144,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
 - [x] **Step 0:** owner chose the domain `terma_blue` (2026-12-15).
 - [x] **Step 3:** (2026-12-16, 302 tests; repo `kudlatyamroth/ha_terma_blue`; `strings.json` = `en.json` now, it lacked the entity and service texts; `pl.json` already existed) `manifest.json`, `hacs.json`, `strings.json`, `en.json`, new `pl.json`, remove `cs.json`.
 - [x] **Step 3b:** (2026-12-16, 311 tests; owner verified on HA: discovery card with the device name + Terma icon from `brand/`, device page KTX 4 Blue / fw 15 / hw 2, no Repairs issue, writes and clock sync work; `protocol.support_level` + `model_name`, V2 seen from the GATT services of each connection, issue `support_<entry>`, writes refused in `coordinator.async_write`, clock sync skipped) manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
-- [ ] **Step 4:** Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
+- [x] **Step 4:** (2026-12-16; README took the still-valid bits: two-thermostat card with current entity IDs, troubleshooting "not in the list" / "already configured" / "unable to connect" (one connection, PAIRING_GUIDE), multiple heaters; old bluetoothctl steps and MOA examples dropped, README rewrite in step 5) Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
       EXAMPLES into README.
 - [ ] **Step 5:** Rewrite `README.md`, `info.md`, `CHANGELOG.md`; untested-models warning at the top, "Help add your heater" section.
 - [ ] **Step 6:** Full verification, LESSONS + STATUS update.
