@@ -1,5 +1,6 @@
 {
   "config": {
+    "flow_title": "{name}",
     "step": {
       "bluetooth_confirm": {
         "description": "Czy chcesz skonfigurować {name}?"

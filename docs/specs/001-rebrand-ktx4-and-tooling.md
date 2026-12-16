@@ -133,8 +133,8 @@ None (advertised name known: `KTX4 Blue TERMA`).
 - [ ] `just py-check` clean
 - [ ] `grep -rni moa` only hits the fork origin / upstream history / credits
 - [ ] hassfest + HACS green in CI
-- [ ] Owner: integration installs in HA under the new domain and the device is found
-- [ ] Owner: no Repairs issue for the KTX 4 (tested kind)
+- [x] Owner: integration installs in HA under the new domain and the device is found
+- [x] Owner: no Repairs issue for the KTX 4 (tested kind)
 
 ## 7. Step-by-Step Checklist
 
@@ -143,7 +143,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
       Also update `custom_components.terma_moa_blue` imports in `tests/`.
 - [x] **Step 0:** owner chose the domain `terma_blue` (2026-12-15).
 - [x] **Step 3:** (2026-12-16, 302 tests; repo `kudlatyamroth/ha_terma_blue`; `strings.json` = `en.json` now, it lacked the entity and service texts; `pl.json` already existed) `manifest.json`, `hacs.json`, `strings.json`, `en.json`, new `pl.json`, remove `cs.json`.
-- [ ] **Step 3b:** (code 2026-12-16, 311 tests; `protocol.support_level` + `model_name`, V2 seen from the GATT services of each connection, issue `support_<entry>`, writes refused in `coordinator.async_write`, clock sync skipped; waiting for the migration deploy) manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
+- [x] **Step 3b:** (2026-12-16, 311 tests; owner verified on HA: discovery card with the device name + Terma icon from `brand/`, device page KTX 4 Blue / fw 15 / hw 2, no Repairs issue, writes and clock sync work; `protocol.support_level` + `model_name`, V2 seen from the GATT services of each connection, issue `support_<entry>`, writes refused in `coordinator.async_write`, clock sync skipped) manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
 - [ ] **Step 4:** Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
       EXAMPLES into README.
 - [ ] **Step 5:** Rewrite `README.md`, `info.md`, `CHANGELOG.md`; untested-models warning at the top, "Help add your heater" section.

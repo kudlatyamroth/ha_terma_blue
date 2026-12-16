@@ -148,3 +148,8 @@ _(empty)_
   - *Root Cause:* Dart 3.13 dropped the VM snapshot; upstream PR #229 adds the single-snapshot path but, made on an old file, also reverted the #217 fix.
   - *Rule / Fix:* apply #229 on current main and restore #217 (local branch `dart313` in `local/tools/blutter`); always read a third-party PR diff before building it. The Dart fetch is a sparse clone, the build takes minutes.
 
+
+- **Discovery card shows the domain and no icon (2026-12-16)**
+  - *Symptom:* the HA discovery card showed `terma_blue` and "icon not available".
+  - *Root Cause:* the flow set no `title_placeholders` and strings had no `flow_title`; custom integrations are not in the brands CDN.
+  - *Rule / Fix:* set `self.context["title_placeholders"]` in the discovery step + `"flow_title": "{name}"` in strings/translations; ship icons in `custom_components/terma_blue/brand/` (`icon.png`, `dark_icon.png`, `@2x`), served locally since HA 2026.x.
