@@ -5,13 +5,11 @@ from __future__ import annotations
 import logging
 
 from homeassistant.components.text import TextEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
-from .const import DOMAIN
-from .coordinator import TermaBlueCoordinator
+from .coordinator import TermaBlueConfigEntry, TermaBlueCoordinator
 from .entity import TermaEntity
 from .errors import translated
 from .schedule_text import ScheduleTextError, format_schedule, parse_schedule, program_lines
@@ -27,11 +25,11 @@ TOO_LONG = {
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: TermaBlueConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the schedule text."""
-    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities([TermaScheduleText(coordinator)])
 
 

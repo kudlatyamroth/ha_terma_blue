@@ -20,7 +20,7 @@ from .const import (
     DOMAIN,
     MANUFACTURER,
 )
-from .coordinator import STORAGE_VERSION, TermaBlueCoordinator
+from .coordinator import STORAGE_VERSION, TermaBlueConfigEntry, TermaBlueCoordinator
 from .errors import translated
 from .protocol import model_name
 
@@ -36,7 +36,7 @@ PLATFORMS: list[Platform] = [
 ]
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: TermaBlueConfigEntry) -> bool:
     """Set up Terma Blue from a config entry."""
     address = entry.data["address"]
 
@@ -62,8 +62,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except Exception as err:
         raise translated(ConfigEntryNotReady, "unable_to_connect", error=err) from err
 
-    hass.data.setdefault(DOMAIN, {})
-    hass.data[DOMAIN][entry.entry_id] = coordinator
+    entry.runtime_data = coordinator
 
     # Register device with manufacturer info
     device_registry = dr.async_get(hass)
@@ -80,11 +79,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: TermaBlueConfigEntry) -> bool:
     """Unload a config entry."""
     if unload_ok := await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        coordinator: TermaBlueCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
-        await coordinator.async_shutdown()
+        await entry.runtime_data.async_shutdown()
 
     return unload_ok
 

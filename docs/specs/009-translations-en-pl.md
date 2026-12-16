@@ -306,7 +306,7 @@ No BLE hardware measurements needed; UI check on the live HA instance after depl
 
 - [x] `just py-check` (ruff + ty clean)
 - [x] `just test` (336 tests, including new `tests/test_translations.py`: `strings.json == en.json`, full EN/PL key & placeholder parity, every entity `translation_key` and enum/select option covered, every exception `translation_key` covered)
-- [ ] hassfest + HACS (CI)
+- [x] hassfest + HACS (CI) (owner, 2026-12-17)
 - [x] Deployed to HA (`just deploy`), owner checks table in section 5 (2026-12-17: 1 OK, 2 errors in Polish, 3 UI in English; Python-built texts follow the HA system language, not the profile, as expected)
 
 ---

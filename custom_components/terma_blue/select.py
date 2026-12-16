@@ -3,15 +3,13 @@
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DOMAIN
-from .coordinator import TermaBlueCoordinator
+from .coordinator import TermaBlueConfigEntry, TermaBlueCoordinator
 from .entity import TermaEntity
 from .errors import translated
 from .protocol import KtxMode
@@ -33,11 +31,11 @@ def mode_option(mode: KtxMode) -> str:
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: TermaBlueConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the mode select."""
-    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities([TermaModeSelect(coordinator), TermaAfterTimerSelect(coordinator)])
 
 

@@ -21,7 +21,6 @@ from .const import (
     CONF_SCHEDULE_INTERVAL,
     DEFAULT_RATED_POWER,
     DEFAULT_SCHEDULE_INTERVAL,
-    DOMAIN,
     MAX_ELEMENT_TEMP,
     MAX_RATED_POWER,
     MAX_ROOM_TEMP,
@@ -32,7 +31,7 @@ from .const import (
     MIN_ROOM_TEMP,
     MIN_SCHEDULE_INTERVAL,
 )
-from .coordinator import TermaBlueCoordinator
+from .coordinator import TermaBlueConfigEntry, TermaBlueCoordinator
 from .entity import TermaEntity
 
 
@@ -107,11 +106,11 @@ TIMER_SETTINGS: tuple[NumberEntityDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: TermaBlueConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up the option numbers."""
-    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities(
         [
             *(TermaOptionNumber(coordinator, entry, d) for d in OPTIONS),

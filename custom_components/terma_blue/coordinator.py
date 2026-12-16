@@ -9,6 +9,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from bleak.backends.device import BLEDevice
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
@@ -307,3 +308,6 @@ class TermaBlueCoordinator(DataUpdateCoordinator[None]):
         if self._unsub_wakeup is not None:
             self._unsub_wakeup()
             self._unsub_wakeup = None
+
+
+type TermaBlueConfigEntry = ConfigEntry[TermaBlueCoordinator]

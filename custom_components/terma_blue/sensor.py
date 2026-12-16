@@ -12,7 +12,6 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTemperature, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -28,8 +27,7 @@ from .api import (
     RAW_TIMER,
     TermaBlueDevice,
 )
-from .const import DOMAIN
-from .coordinator import TermaBlueCoordinator
+from .coordinator import TermaBlueConfigEntry, TermaBlueCoordinator
 from .entity import TermaEntity
 from .protocol import MODE_MASK, KtxDeviceClass, KtxMode
 from .schedule import next_change, slot_at, slot_label
@@ -227,11 +225,11 @@ SENSORS: tuple[TermaSensorDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: TermaBlueConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up sensor entities."""
-    coordinator: TermaBlueCoordinator = hass.data[DOMAIN][entry.entry_id]
+    coordinator = entry.runtime_data
     async_add_entities(TermaBlueSensor(coordinator, description) for description in SENSORS)
 
 
