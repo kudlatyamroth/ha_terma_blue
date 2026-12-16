@@ -13,7 +13,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
 | SPEC-005 | Weekly schedule (read / text field / write) | ✅ Complete (2026-12-15): schedule read + cache + button, sensors, Schedule text field (PL/EN days; edit = upload with full read-back), `program` attribute; calendar removed; S4 passed (capture 020) |
 | SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | ✅ Complete (2026-12-15): b8 layout verified (capture 021), device page shows firmware / hardware version, 4 diagnostic sensors; dropping `pair()` per connection failed (every read failed through the proxy, reverted, LESSONS); blutter + PR #229 decompiles the new app 2.0.1 (2026-12-15, `APP_ANALYSIS.md`) |
-| SPEC-009 | Full EN + PL localization of entities, states and exceptions | 🚧 In progress: steps 1–3 done (translations, `translation_key` on all 39 entities, ENUM sensors, translated errors and Python texts; 2026-12-17); next step 4 (deploy + owner UI check, close) |
+| SPEC-009 | Full EN + PL localization of entities, states and exceptions | ✅ Complete (2026-12-17): all 39 entities, states and 30 errors in EN + PL, Python-built texts localized (HA system language); owner UI check passed |
 
 ## Known Facts About the Hardware
 
@@ -40,3 +40,4 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 - 2026-12-15: SPEC-008 closed and deployed: b8 layout verified on three app screens (capture 021); firmware 15 / hardware 2 on the device page; sensors Power Regulator Fill, Calculated Power, PID Value, Watchdog Resets.
 - 2026-12-16: SPEC-001 closed and deployed: domain `terma_blue`, Terma Blue name, model check (Repairs warning, read-only for V2 / second class), discovery card with the heater name and Terma icon, Bluetooth MAC on the device page, EN + PL, old panel / pairing script / guides removed, README / info / CHANGELOG rewritten. CI (hassfest, HACS) green on PR #1 after enabling Actions, repo topics and manifest `categories`.
 - 2026-12-16: SPEC-002 closed: ESP32 / ESPHome pairing guide (`docs/esphome/README.md`) with the owner's SLZB-06 config; the bond lives only on the pairing ESP32, which stays the proxy; `bluetoothctl` kept as an untested-here alternative; `PAIRING_GUIDE.md` removed.
+- 2026-12-17: SPEC-009 closed and deployed: full EN + PL localization (`translation_key` on all 39 entities, ENUM mode / device class sensors, translated errors via `errors.translated`, localized status / schedule / clock texts), `tests/test_translations.py`; owner checked PL and EN.

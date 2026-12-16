@@ -173,3 +173,21 @@ _(empty)_
   - *Symptom:* no workflow ran on the pushed branch; once they ran, HACS failed with "The repository has no valid topics" and warned about missing manifest `categories`.
   - *Root Cause:* workflows of a fork register only on a push after Actions are enabled; HACS checks the GitHub repo topics (repo setting, not a file) and HA manifests now carry `categories`.
   - *Rule / Fix:* push again after enabling Actions; set repo topics (e.g. `home-assistant`, `hacs`, `hacs-integration`); manifest `"categories": ["climate.thermostats_heating"]`.
+
+- **`_attr_name` / description `name` hide the translated entity name (2026-12-17, SPEC-009)**
+  - *Symptom:* `pl.json` had Polish names, yet every entity showed English in a Polish HA.
+  - *Root Cause:* HA returns `_attr_name` before it looks at `translation_key`; sensors had `name=` and no `translation_key` at all.
+  - *Rule / Fix:* `TermaEntity` sets `translation_key = key`; never set `_attr_name` or `name=`; `tests/test_translations.py` builds all entities and fails on a hardcoded name or an untranslated option.
+
+- **Texts built in Python start in English (2026-12-17, SPEC-009)**
+  - *Symptom:* status, schedule text and clock showed English after a restart until the first poll (~5 min).
+  - *Root Cause:* `_update_attrs()` runs in `__init__`, when `self.hass` is still `None`, so the language falls back to `en`.
+  - *Rule / Fix:* `TermaEntity.async_added_to_hass()` calls `_update_attrs()` again; read the language only through `TermaEntity._language()`.
+
+- **Translated HA errors need an English message too (2026-12-17, SPEC-009)**
+  - *Symptom:* an error with only `translation_key` fails on `str(err)` outside the HA event loop (`async_get_hass called from the wrong thread`), e.g. in unit tests and some log paths.
+  - *Rule / Fix:* build every error with `errors.translated(cls, key, **placeholders)`: it passes the EN text from `translations/en.json` as the message plus `translation_domain` / `translation_key` / `translation_placeholders`.
+
+- **ENUM sensors reject values outside `options` (2026-12-17, SPEC-009)**
+  - *Symptom:* risk: an unknown mode byte (`unknown_15`) would make the `operating_mode` ENUM sensor raise.
+  - *Rule / Fix:* `TermaBlueSensor._update_attrs()` appends an unknown value to `_attr_options`, so raw bytes stay visible for captures.

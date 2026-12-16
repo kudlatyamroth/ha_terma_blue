@@ -1,6 +1,6 @@
 # SPEC-009: Full EN + PL Localization of Entities, States and Exceptions
 
-- **Status:** In Progress (steps 1–3 done 2026-12-17)
+- **Status:** ✅ Complete (2026-12-17)
 - **Date Created:** 2026-12-16
 - **Area:** Integration code, Translations
 - **Related:** `docs/STATUS.md`, `docs/LESSONS.md`, `docs/specs/001-rebrand-ktx4-and-tooling.md`
@@ -48,8 +48,8 @@ parity and completeness. No BLE protocol or write logic changes.
 
 - [x] Decoding changes: N/A (no protocol or BLE read/write changes).
 - [x] Safe writes: N/A (no write changes; existing exception semantics preserved).
-- [ ] Owner UI check steps written out (section 5).
-- [ ] Python passes `ruff` + `ty` (`just py-check`) and `just test`.
+- [x] Owner UI check steps written out (section 5).
+- [x] Python passes `ruff` + `ty` (`just py-check`) and `just test`.
 
 ---
 
@@ -304,10 +304,10 @@ No BLE hardware measurements needed; UI check on the live HA instance after depl
 
 ## 6. Verification Plan
 
-- [ ] `just py-check` (ruff + ty clean)
-- [ ] `just test` (including new `tests/test_translations.py`: `strings.json == en.json`, full EN/PL key & placeholder parity, every entity `translation_key` and enum/select option covered, every exception `translation_key` covered)
+- [x] `just py-check` (ruff + ty clean)
+- [x] `just test` (336 tests, including new `tests/test_translations.py`: `strings.json == en.json`, full EN/PL key & placeholder parity, every entity `translation_key` and enum/select option covered, every exception `translation_key` covered)
 - [ ] hassfest + HACS (CI)
-- [ ] Deployed to HA (`just deploy`), owner checks table in section 5
+- [x] Deployed to HA (`just deploy`), owner checks table in section 5 (2026-12-17: 1 OK, 2 errors in Polish, 3 UI in English; Python-built texts follow the HA system language, not the profile, as expected)
 
 ---
 
@@ -316,12 +316,21 @@ No BLE hardware measurements needed; UI check on the live HA instance after depl
 - [x] **Step 1:** (2026-12-17, 321 tests; JSON built from the section 4 tables; also EN "Refresh Schedule button" → "Refresh schedule button" in the options text for sentence case; entities still use their hardcoded names until step 2) Update `strings.json`, `translations/en.json`, `translations/pl.json` with all 39 entity translations, enum/select states, 30 exception messages, and copy fixes; add `tests/test_translations.py` for JSON parity and structure.
 - [x] **Step 2:** (2026-12-17, 325 tests; `TermaEntity` sets `translation_key = key` for all 39 (every key already equals its translation key), so the per-class keys in climate / select were dropped; `_language()` moved from `text.py` to `entity.py`, climate uses it; tests build all 39 live entities, check no hardcoded name, every option translated, and an unknown mode byte stays a valid enum option) Wire `translation_key` across all 6 entity platforms (`climate.py`, `select.py`, `button.py`, `number.py`, `text.py`, `sensor.py`), remove shadowing `_attr_name`/`name`, add `SensorDeviceClass.ENUM` + options on `operating_mode` and `device_class`, add `async_added_to_hass()` refresh and `_language()` in `entity.py`, extend `tests/test_translations.py` to cover all live entities and enum/select options.
 - [x] **Step 3:** (2026-12-17, 336 tests; one helper `errors.translated(cls, key, **placeholders)` builds every error, the English fallback is read from `translations/en.json`, so the code holds no second copy; `sensor.TermaSensorDescription.text_fn` for the two language-dependent sensors; EN program lines say `element` (owner terminology), EN text field writes `45h`; tests: every exception key raised in code, `schedule_text.ERRORS` == translations, status labels == mode states; owner: icons still shown after step 2) Wire translated exceptions (`translation_domain`, `translation_key`, `translation_placeholders` + English fallback) across `__init__.py`, `coordinator.py`, `climate.py`, `select.py`, `api.py`, `text.py`; update dynamic Python texts (`status.py`, `sensor.py`, `schedule.py`, `schedule_text.py`, `text.py`); update unit tests and verify all exception keys in `tests/test_translations.py`.
-- [ ] **Step 4:** Full verification (`just py-check`, `just test`), deploy to HA for owner UI check (section 5), update `docs/LESSONS.md`, `docs/STATUS.md`, and complete Retro.
+- [x] **Step 4:** (2026-12-17) Full verification (`just py-check`, `just test`), deploy to HA for owner UI check (section 5), update `docs/LESSONS.md`, `docs/STATUS.md`, and complete Retro.
 
 ---
 
 ## 8. Retro
 
-- **Obstacles:**
-- **Root cause & solution:**
-- **Entries added to `docs/LESSONS.md`:**
+- **Obstacles:** translated names were shadowed by `_attr_name` / `name=`; Python-built texts
+  started in English; errors with only a translation key break `str(err)` outside HA; ENUM sensors
+  reject unknown values; 30 error texts and the schedule validation texts had to stay in sync.
+- **Root cause & solution:** `TermaEntity` sets `translation_key = key` (all keys already matched);
+  `async_added_to_hass()` recomputes with the real language; `errors.translated()` takes the EN
+  fallback from `en.json`, so there is one copy; unknown ENUM values are appended to the options;
+  `tests/test_translations.py` (live entities, options, raised keys, schedule texts, status labels)
+  guards the sync. Owner check passed.
+- **Known limit:** Python-built texts (status, schedule text, clock, program) use the HA system
+  language, not the user's profile language.
+- **Entries added to `docs/LESSONS.md`:** translation shadowing, startup language, translated
+  errors need an English message, ENUM options.
