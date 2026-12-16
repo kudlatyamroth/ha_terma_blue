@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-17
 
 First release of the fork: Terma Blue, developed and tested with the Terma KTX 4 Blue.
 Domain `terma_blue`; installs of `terma_moa_blue` must add the heater again.
+Requires Home Assistant 2026.12 or newer.
 
 ### Added
 - KTX 4 Blue decoding (temperatures high byte first / 10, one-byte modes), backed by captures and
@@ -17,23 +18,29 @@ Domain `terma_blue`; installs of `terma_moa_blue` must add the heater again.
   clock sync.
 - Mode select, presets manual / schedule / timer, `terma_blue.start_timer` action and timer
   entities.
-- Weekly schedule: read, cache, Refresh Schedule button, schedule sensors and an editable text
+- Weekly schedule: read, cache, Refresh schedule button, schedule sensors and an editable text
   field (PL / EN day names) that uploads the week and reads it back.
 - Heating time and energy (rated power option), timer remaining.
 - b8 diagnostics: firmware / hardware version on the device page, power regulator, PID value,
   watchdog resets; raw payload sensors.
-- Model check: Repairs warning for untested heaters; V2 firmware and second-class heaters are
+- Model check: Repairs warning for untested heaters; V2 firmware and class-2 heaters are
   read-only.
 - Discovery by `KTX4*`, `KTX 4*`, `MOA*`; manual pick also by the Terma MAC prefix or service.
-- Polish translation, Terma icon, Bluetooth MAC on the device page.
+- English and Polish for every entity name, state and error message; texts built by the
+  integration (status, schedule, heater clock) follow the Home Assistant language.
+- Terma icon, discovery card with the heater name, Bluetooth MAC on the device page.
+- ESP32 / ESPHome pairing guide (`docs/esphome/README.md`), `bluetoothctl` kept as an alternative.
 - Dev tooling: `uv`, `just`, ruff, ty, pytest.
 
 ### Changed
 - Integration renamed to Terma Blue (`terma_blue`).
+- Entity names in sentence case ("Room temperature"); the mode and device class sensors are
+  enum sensors with translated states.
+- Current Home Assistant APIs: `entry.runtime_data`, `ConfigFlowResult`, manifest categories.
 
 ### Removed
 - Czech translation, the custom thermostat panel, `pair_terma.sh`, INSTALL / QUICKSTART /
-  EXAMPLES (merged into the README).
+  EXAMPLES (merged into the README), `PAIRING_GUIDE.md` (replaced by the ESP32 guide).
 
 ## Upstream history
 
