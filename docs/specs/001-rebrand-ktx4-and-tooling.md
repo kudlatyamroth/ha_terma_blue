@@ -132,7 +132,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
 
 - [x] `just py-check` clean (2026-12-16, 311 tests pass)
 - [x] `grep -rni moa` only hits the fork origin / upstream history / credits, MOA as an untested model (discovery, warning, tests) and `PAIRING_GUIDE.md` (SPEC-002 rewrites it)
-- [ ] hassfest + HACS green in CI (owner checks after the push)
+- [ ] hassfest + HACS green in CI (2026-12-16: no workflow ran on the pushed branch; Actions likely disabled on the fork)
 - [x] Owner: integration installs in HA under the new domain and the device is found
 - [x] Owner: no Repairs issue for the KTX 4 (tested kind)
 
