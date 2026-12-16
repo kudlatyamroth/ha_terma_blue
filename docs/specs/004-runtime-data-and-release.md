@@ -1,6 +1,6 @@
 # SPEC-004: `runtime_data` and the v0.1.0 release
 
-- **Status:** In Progress (steps 1–2 done 2026-12-17)
+- **Status:** In Progress (steps 1–2 done 2026-12-17; extended 2026-12-17 with automated releases (commitizen) and the HACS / Marketplace submission, owner approved)
 - **Date Created:** 2026-12-16
 - **Area:** Integration code, Tooling, Docs
 - **Related:** `PLAN.md` stage 4, `docs/STATUS.md`, PR #1 (`feature/rebrand-to-ktx` → `main`)
@@ -43,6 +43,11 @@ PLAN stage 4 items and where they stand:
 - `pyproject.toml`: `name = "terma-blue"`, `version = "0.1.0"` (today `terma-ktx4-blue` / `1.1.0`,
   out of sync with `manifest.json` `0.1.0`)
 - `CHANGELOG.md`: `## [0.1.0] - <release date>`
+- `pyproject.toml`: `[tool.commitizen]`; `commitizen` in the dev dependencies (`uv`)
+- `justfile`: recipe `cz` (`just cz check` = check the commits of the current branch)
+- `.github/workflows/release.yml` (new): bump + tag + GitHub release on push to `main`
+- `.github/workflows/commits.yml` (new): `cz check` on pull requests
+- `README.md`: short "Releases" note (Conventional Commits, merge to `main` = release)
 - `docs/STATUS.md`, `docs/LESSONS.md`, `PLAN.md`
 
 ## 4. Technical Design
@@ -66,7 +71,43 @@ PLAN stage 4 items and where they stand:
 ### Release
 - Release notes = the `0.1.0` section of `CHANGELOG.md` (I prepare the text; the owner creates the
   tag and release on GitHub: Releases → Draft a new release → tag `v0.1.0` on `main`).
-- No release workflow / zip: HACS downloads the tagged source (YAGNI until needed).
+- No zip: HACS downloads the tagged source.
+- `v0.1.0` is made by hand (the notes already exist); commitizen takes over from the next merge,
+  starting at the tag `v0.1.0`.
+
+### Automated releases (commitizen, owner decision 2026-12-17)
+Owner workflow: `feature/…` branch → PR → merge to `main` → a release comes out by itself.
+- `[tool.commitizen]` in `pyproject.toml`: `name = "cz_conventional_commits"`,
+  `version_provider = "pep621"` (reads / writes `project.version`), `tag_format = "v$version"`,
+  `version_files = ["custom_components/terma_blue/manifest.json:\"version\""]` (line regex, works
+  for JSON), `update_changelog_on_bump = true`, incremental changelog (the hand-written 0.1.0
+  section and the upstream history stay below), `major_version_zero = true` (breaking changes
+  bump the minor version while < 1.0).
+- Bumps: `fix:` / `perf:` → patch, `feat:` → minor; `docs:`, `chore:`, `refactor:`, `test:`,
+  `ci:` alone → no release.
+- `.github/workflows/release.yml` on push to `main`: `commitizen-tools/commitizen-action`
+  (bump, CHANGELOG, commit `bump: version X → Y`, tag, push) with `permissions: contents: write`;
+  then `gh release create vY --notes <the new CHANGELOG section>` (full release for HACS). No
+  bump (nothing releasable) → no release. The bump commit is skipped by the workflow (no loop).
+- Commit messages are checked twice: `just cz check` locally (commits of the branch since
+  `origin/main`) and `.github/workflows/commits.yml` on every PR (`cz check --rev-range
+  base..head`).
+- Merge style: merge commit or rebase keeps every commit; with squash only the PR title counts
+  and must be a Conventional Commit (README note).
+- Not covered: branch protection on `main` (the bot pushes the bump commit; allow it if
+  protection is turned on later).
+
+### HACS default / Marketplace (owner question 2026-12-17)
+HA 2026.11+ has HACS built in as the Marketplace; its catalog is `hacs/default`
+(`homeassistant/components/marketplace/const.py`: `CATALOG_REPOSITORY`). Requirements
+(hacs.xyz/docs/publish/include, read 2026-12-17) and our state: public repo with description,
+issues, topics ✅; OSI license ✅ MIT; HACS action + hassfest without errors or ignores ✅ (must
+also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain not used by core ✅;
+`brand/icon.png` ✅; PR by the repo owner from a personal account ✅.
+- I prepare the line for the `integration` file (alphabetical) and the PR text (what differs
+  from `johnfromul/terma_moa_blue`, which is already listed: own domain, KTX 4 support, writes,
+  schedule, translations). The owner forks `hacs/default`, branches from `master`, opens the PR.
+- Review takes months; the result is noted in STATUS when it comes.
 
 ## 5. Owner Measurements Needed
 
@@ -76,6 +117,8 @@ PLAN stage 4 items and where they stand:
 | 2 | Merge PR #1 into `main` | — |
 | 3 | Create the release `v0.1.0` (notes from step 3) | Link to the release |
 | 4 | HACS → Terma Blue (custom repository already added, or add it) → Download `v0.1.0` → restart HA | Integration page shows version 0.1.0; heater still works; the existing entry and entities are kept |
+| 5 | After step 3b: merge a branch with a `fix:` commit into `main` | The release workflow run (link), the new tag / release, `manifest.json` version in the bump commit |
+| 6 | After step 3c: fork `hacs/default`, add the line, open the PR | Link to the PR |
 
 ## 6. Verification Plan
 
@@ -84,6 +127,11 @@ PLAN stage 4 items and where they stand:
 - [ ] hassfest + HACS (CI)
 - [x] Owner: reload works after `runtime_data` (measurement 1, 2026-12-17)
 - [ ] Owner: HACS install of `v0.1.0` works (measurement 4)
+- [ ] `just cz check` passes on a branch with Conventional Commits and fails on a bad message
+- [ ] CI: the commit check runs on a PR; after the next merge with `fix:` / `feat:` the release
+      workflow bumps `pyproject.toml` + `manifest.json`, adds the CHANGELOG section, tags and
+      creates the GitHub release (measurement 5)
+- [ ] Owner: the `hacs/default` PR is open (measurement 6)
 
 ## 7. Step-by-Step Checklist
 
@@ -92,6 +140,9 @@ PLAN stage 4 items and where they stand:
       release.
 - [ ] **Step 3:** Release notes text + owner instructions (measurements 2–4); set the CHANGELOG
       date when the owner creates the release.
+- [ ] **Step 3b:** commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
+      README note; stop for measurement 5 (next merge).
+- [ ] **Step 3c:** `hacs/default` line + PR text; stop for measurement 6.
 - [ ] **Step 4:** Full verification, LESSONS + STATUS + PLAN update.
 
 ## 8. Retro
