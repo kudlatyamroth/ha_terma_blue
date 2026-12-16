@@ -12,6 +12,7 @@
       "local_name": "MOA*"
     }
   ],
+  "categories": ["climate.thermostats_heating"],
   "codeowners": ["@kudlatyamroth"],
   "config_flow": true,
   "dependencies": ["bluetooth"],

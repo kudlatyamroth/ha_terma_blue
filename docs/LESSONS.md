@@ -163,3 +163,8 @@ _(empty)_
   - *Symptom:* CHANGELOG stopped at 1.0.14, but the code had the global BT lock and polling jitter.
   - *Root Cause:* upstream 1.0.15–1.0.20 (@Orfin2) were committed without changelog entries.
   - *Rule / Fix:* before writing credits or "Changed" entries, check `git log -S` for who added the code, not only the changelog.
+
+- **HACS validation needs GitHub topics; Actions do not run on a fresh fork (2026-12-16, SPEC-001)**
+  - *Symptom:* no workflow ran on the pushed branch; once they ran, HACS failed with "The repository has no valid topics" and warned about missing manifest `categories`.
+  - *Root Cause:* workflows of a fork register only on a push after Actions are enabled; HACS checks the GitHub repo topics (repo setting, not a file) and HA manifests now carry `categories`.
+  - *Rule / Fix:* push again after enabling Actions; set repo topics (e.g. `home-assistant`, `hacs`, `hacs-integration`); manifest `"categories": ["climate.thermostats_heating"]`.
