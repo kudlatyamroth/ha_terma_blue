@@ -5,7 +5,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | Spec | Title | Status |
 | :--- | :--- | :--- |
 | — | Harness (AGENTS.md, docs, skills) | ✅ Complete (2026-12-08) |
-| SPEC-001 | Rebrand MOA → Terma Blue, domain `terma_blue` (KTX 4 tested) | ✅ Approved (2026-12-15): model check + Repairs warning, read-only for V2 / second class, README warning + "Help add your heater"; steps 1–3 done (directory `custom_components/terma_blue/`, manifest, translations EN + PL), step 3b verified on HA, step 4 done (old panel, pairing script, INSTALL / QUICKSTART / EXAMPLES removed; 2026-12-16); next step 5 (README / info.md / CHANGELOG rewrite) |
+| SPEC-001 | Rebrand MOA → Terma Blue, domain `terma_blue` (KTX 4 tested) | ✅ Approved (2026-12-15): model check + Repairs warning, read-only for V2 / second class, README warning + "Help add your heater"; steps 1–3 done (directory `custom_components/terma_blue/`, manifest, translations EN + PL), step 3b verified on HA, step 4 done (old panel, pairing script, INSTALL / QUICKSTART / EXAMPLES removed; 2026-12-16); step 5 done (README / info.md / CHANGELOG rewritten, 2026-12-16); next step 6 (full verification) |
 | SPEC-002 | ESP32 / ESPHome pairing guide | 📝 Draft, owner answers collected, awaiting approval |
 | SPEC-003 | KTX 4 read decoding + raw diagnostics (read-only) — runs before SPEC-001 | ✅ Complete (2026-12-10) |
 | SPEC-004 | Stability and HA modernization | 📝 Not started |

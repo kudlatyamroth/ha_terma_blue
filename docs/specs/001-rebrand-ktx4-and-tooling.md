@@ -146,7 +146,7 @@ None (advertised name known: `KTX4 Blue TERMA`).
 - [x] **Step 3b:** (2026-12-16, 311 tests; owner verified on HA: discovery card with the device name + Terma icon from `brand/`, device page KTX 4 Blue / fw 15 / hw 2, no Repairs issue, writes and clock sync work; `protocol.support_level` + `model_name`, V2 seen from the GATT services of each connection, issue `support_<entry>`, writes refused in `coordinator.async_write`, clock sync skipped) manual pick by MAC prefix / service; model check + Repairs issue; read-only for V2 / second class; tests.
 - [x] **Step 4:** (2026-12-16; README took the still-valid bits: two-thermostat card with current entity IDs, troubleshooting "not in the list" / "already configured" / "unable to connect" (one connection, PAIRING_GUIDE), multiple heaters; old bluetoothctl steps and MOA examples dropped, README rewrite in step 5) Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
       EXAMPLES into README.
-- [ ] **Step 5:** Rewrite `README.md`, `info.md`, `CHANGELOG.md`; untested-models warning at the top, "Help add your heater" section.
+- [x] **Step 5:** (2026-12-16; README from the code: features, warning, pairing → ESPHome yaml + PAIRING_GUIDE, examples with current entity IDs, Help add your heater; info.md short with the same warning; CHANGELOG 0.1.0 + upstream history (1.0.15–1.0.20 by @Orfin2 noted, upstream "Unreleased" wish list dropped); LICENSE fork line; CREDITS thanks @Orfin2) Rewrite `README.md`, `info.md`, `CHANGELOG.md`; untested-models warning at the top, "Help add your heater" section.
 - [ ] **Step 6:** Full verification, LESSONS + STATUS update.
 
 ## 8. Retro

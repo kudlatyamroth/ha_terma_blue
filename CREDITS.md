@@ -10,6 +10,8 @@ logic, config flow and entity structure come from there, as does the original re
 of the Terma BlueLine protocol (GATT service `d97352b0-…`, characteristics `b1`/`b2`/`b3`).
 Big thanks for publishing it under the MIT license — without it this KTX 4 port would have started
 from zero.
+Thanks also to [@Orfin2](https://github.com/Orfin2) for the upstream Frida work, the global
+Bluetooth lock and polling jitter.
 
 ## "Terma KTX 4 to MQTT" gist — [@mantasindrasius](https://github.com/mantasindrasius)
 

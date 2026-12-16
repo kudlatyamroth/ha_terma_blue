@@ -1,84 +1,34 @@
-{% if installed %}
-## Changes in This Version
+# Terma Blue
 
-### Version 1.0.14
+Control Terma Blue electric heating elements from Home Assistant over Bluetooth Low Energy,
+without the Terma BlueLine app. Developed and tested with the **Terma KTX 4 Blue**.
 
-- ✅ Fixed GUI turn off functionality
-- ✅ Climate entity now properly recognizes operating modes
-- ✅ Complete protocol analysis via Frida reverse engineering
-- ✅ Correct operating mode commands (0x21 ON, 0x20 OFF)
-- ✅ Device actually heats (~600W power consumption)
-- ✅ LED temperature indicator responds correctly
+> [!WARNING]
+> Tested only with the **Terma KTX 4 Blue** (V1 protocol, first device class).
+> **MOA Blue** should work in theory but is not confirmed. Other Terma Blue heaters (SOA, SKT4,
+> V2 models) are untested and may not work.
+> Heaters with V2 firmware or of the second device class are **read-only**: readings may be wrong
+> and all writes are blocked. Home Assistant shows a Repairs warning for every heater that is not
+> the tested kind.
 
-### Version 1.0.13
+## Features
 
-- ✅ **CRITICAL FIX:** Correct operating mode commands
-- ✅ Turn ON sends 0x21 instead of incorrect 0x01
-- ✅ Turn OFF sends 0x20 instead of incorrect 0x00
-- ✅ Temperature format fixed to match mobile app
+- Room and element thermostats with manual, schedule and timer presets
+- Weekly schedule as editable text, timer, heating time and energy
+- Clock sync, firmware version and diagnostics
+- Automatic discovery; English and Polish
 
-### Version 1.0.0
+## Before You Start
 
-- ✅ First stable release
-- ✅ Full Bluetooth Low Energy support
-- ✅ Two climate entities (room and element temperature)
-- ✅ Five sensors (current and target temperatures, mode)
-- ✅ Automatic device discovery
-- ✅ Czech and English language support
-- ✅ Complete documentation and examples
+- Bluetooth in Home Assistant (local adapter or ESPHome Bluetooth proxy)
+- The heater paired once (passkey `123456`); see the README, section "Pairing"
+- Close the Terma app while Home Assistant polls (one connection at a time)
 
-{% else %}
-## Welcome to Terma MOA Blue Integration!
+⚠️ Never run the heating element dry: the radiator must always be filled with fluid.
 
-This integration allows you to control Terma MOA Blue heating elements directly from Home Assistant via Bluetooth.
+[Documentation](https://github.com/kudlatyamroth/ha_terma_blue) ·
+[Report an issue / help add your heater](https://github.com/kudlatyamroth/ha_terma_blue/issues) ·
+[Credits](https://github.com/kudlatyamroth/ha_terma_blue/blob/main/CREDITS.md)
 
-### Features
-
-- 🔌 **Easy Installation** - automatic Bluetooth device discovery
-- 🌡️ **Two Climate Entities** - control by room or element temperature
-- 📊 **Sensors** - current and target temperatures, operating mode
-- 🔄 **Automations** - full Home Assistant automation support
-- 🌍 **Multilingual** - Czech and English support
-- 📖 **Documentation** - detailed guides and examples
-
-### Before Installation
-
-Ensure that:
-- You have a functional Bluetooth adapter in Home Assistant
-- Heating element is powered on and filled with fluid
-- **Device must be Bluetooth paired** (PIN: 123456)
-
-### After Installation
-
-#### 1. Pair Device via Terminal (REQUIRED)
-
-```bash
-bluetoothctl
-scan off
-pair CC:22:37:11:47:6D
-# PIN: 123456
-trust CC:22:37:11:47:6D
-quit
-```
-
-Then restart Home Assistant: `ha core restart`
-
-#### 2. Add Integration
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search **Terma MOA Blue**
-4. Select device from list
-
-### Useful Links
-
-- 📚 [Complete Documentation](https://github.com/johnfromul/terma_moa_blue/blob/main/README.md)
-- 🛠️ [Installation Guide](https://github.com/johnfromul/terma_moa_blue/blob/main/INSTALL.md)
-- 💡 [Usage Examples](https://github.com/johnfromul/terma_moa_blue/blob/main/EXAMPLES.md)
-- 🐛 [Report Issue](https://github.com/johnfromul/terma_moa_blue/issues)
-
-### Warning
-
-⚠️ **SAFETY:** Never run the heating element dry! Radiator must always be fully filled with fluid.
-
-{% endif %}
+Unofficial integration, not affiliated with or endorsed by Terma. A fork of
+[johnfromul/terma_moa_blue](https://github.com/johnfromul/terma_moa_blue).
