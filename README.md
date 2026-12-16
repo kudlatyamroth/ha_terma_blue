@@ -66,10 +66,10 @@ Home Assistant.
 The heater needs a one-time Bluetooth pairing (passkey `123456`). Hold the power button 3–5 s until
 the Bluetooth LED blinks slowly to enter pairing mode.
 
-Pairing with `bluetoothctl` on the Home Assistant host did not work with the KTX 4 here. A one-time
-pairing from an ESP32 with ESPHome did: see
-[docs/esphome/ktx4-pairing.yaml](docs/esphome/ktx4-pairing.yaml) and
-[PAIRING_GUIDE.md](PAIRING_GUIDE.md).
+A one-time pairing from an ESP32 with ESPHome worked with the KTX 4; the ESP32 then stays as the
+Bluetooth proxy Home Assistant uses for the heater (the bond lives only there). `bluetoothctl` on
+the Home Assistant host did not work here but is kept as an alternative. Step by step:
+**[docs/esphome/README.md](docs/esphome/README.md)**.
 
 ## Setup
 

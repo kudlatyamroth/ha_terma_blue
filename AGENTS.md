@@ -48,7 +48,7 @@ relevant to the current task.
 | Starting or closing any task | `docs/STATUS.md`, `docs/LESSONS.md`, `docs/specs/TEMPLATE.md` | `.agents/skills/spec-driven-workflow/SKILL.md` |
 | Roadmap | `PLAN.md` | — |
 | Decoding BLE values, captures, protocol changes | `docs/protocol/KTX4_BLE.md`, `docs/protocol/captures/` | `.agents/skills/ble-protocol-decoding/SKILL.md` |
-| Connecting / pairing via ESP32 | `docs/esphome/` (SPEC-002), `PAIRING_GUIDE.md` | — |
+| Connecting / pairing via ESP32 | `docs/esphome/README.md` (SPEC-002) | — |
 
 Skills live in `.agents/skills/`; `.claude/skills` is a symlink to it.
 

@@ -1,6 +1,6 @@
 # One-time pairing of Terma KTX 4 Blue with an ESP32 (ESPHome).
 # Merge into your ESP32 node config, flash, wait for pairing, then REMOVE the
-# ble_client + sensor blocks again (see README.md in this folder).
+# ble_client + sensor blocks again. Step by step: README.md in this folder.
 #
 # Only change: the MAC is set once via substitutions (owner's original had it twice).
 

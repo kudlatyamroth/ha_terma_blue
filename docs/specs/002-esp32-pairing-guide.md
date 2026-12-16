@@ -120,7 +120,7 @@ substitution merged into the existing `substitutions:`).
 
 - [x] **Step 1:** Save the working YAML (`docs/esphome/ktx4-pairing.yaml`).
 - [x] **Step 2:** (2026-12-16; how it fits together, requirements, pairing blocks for SLZB-06 (owner's YAML) and a plain ESP32 (not tested), pair, remove blocks, add integration, `bluetoothctl` alternative from the MOA guide (did not work here), troubleshooting; re-pairing by erasing the ESP32 flash marked not tested) Write `docs/esphome/README.md` with the owner's answers (questions 6–10).
-- [ ] **Step 3:** Remove `PAIRING_GUIDE.md`, update links in README "Pairing" and the YAML header.
+- [x] **Step 3:** (2026-12-16; README "Pairing" links the guide and says the bond lives on the ESP32; AGENTS router updated; PLAN mentions left as history) Remove `PAIRING_GUIDE.md`, update links in README "Pairing" and the YAML header.
 - [ ] **Step 4:** LESSONS + STATUS update.
 
 ## 8. Retro
