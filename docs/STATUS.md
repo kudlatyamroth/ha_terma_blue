@@ -13,6 +13,7 @@ Single source of truth for progress. Roadmap: `PLAN.md`.
 | SPEC-007 | Writes: mode, setpoint, timer start/stop, counter reset, clock sync | ✅ Complete (2026-12-14) |
 | SPEC-005 | Weekly schedule (read / text field / write) | ✅ Complete (2026-12-15): schedule read + cache + button, sensors, Schedule text field (PL/EN days; edit = upload with full read-back), `program` attribute; calendar removed; S4 passed (capture 020) |
 | SPEC-008 | b8 diagnostics as sensors (versions, power regulator, PID, watchdog) | ✅ Complete (2026-12-15): b8 layout verified (capture 021), device page shows firmware / hardware version, 4 diagnostic sensors; dropping `pair()` per connection failed (every read failed through the proxy, reverted, LESSONS); blutter + PR #229 decompiles the new app 2.0.1 (2026-12-15, `APP_ANALYSIS.md`) |
+| SPEC-009 | Full EN + PL localization of entities, states and exceptions | 📝 Approved (2026-12-16) |
 
 ## Known Facts About the Hardware
 
