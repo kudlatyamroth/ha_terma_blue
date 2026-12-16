@@ -3,7 +3,7 @@
     "flow_title": "{name}",
     "step": {
       "bluetooth_confirm": {
-        "description": "Do you want to setup {name}?"
+        "description": "Do you want to set up {name}?"
       },
       "user": {
         "data": {
@@ -20,7 +20,7 @@
   "entity": {
     "climate": {
       "room_climate": {
-        "name": "Room Temperature",
+        "name": "Room temperature",
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -32,7 +32,7 @@
         }
       },
       "element_climate": {
-        "name": "Element Temperature",
+        "name": "Element temperature",
         "state_attributes": {
           "preset_mode": {
             "state": {
@@ -44,30 +44,165 @@
         }
       }
     },
-    "sensor": {
-      "current_room_temperature": {
-        "name": "Current Room Temperature"
-      },
-      "target_room_temperature": {
-        "name": "Target Room Temperature"
-      },
-      "current_element_temperature": {
-        "name": "Current Element Temperature"
-      },
-      "target_element_temperature": {
-        "name": "Target Element Temperature"
-      },
-      "operating_mode": {
-        "name": "Operating Mode"
-      }
-    },
     "select": {
-      "after_timer": {
-        "name": "After Timer",
+      "mode": {
+        "name": "Mode",
         "state": {
-          "return_to_previous": "Return to the previous mode",
+          "off": "Off",
+          "manual_room": "Manual (room)",
+          "manual_heater": "Manual (element)",
+          "schedule_room": "Schedule (room)",
+          "schedule_heater": "Schedule (element)",
+          "timer_room": "Timer – turn off (room)",
+          "timer_heater": "Timer – turn off (element)",
+          "timer_return_room": "Timer – return (room)",
+          "timer_return_heater": "Timer – return (element)",
+          "antifreeze": "Antifreeze",
+          "error_overheat": "Error: overheat",
+          "error_thermistor": "Error: temperature sensor",
+          "error_work_on_dry": "Error: dry run",
+          "error_open_co": "Error: open heating circuit"
+        }
+      },
+      "after_timer": {
+        "name": "After timer",
+        "state": {
+          "return_to_previous": "Return to previous mode",
           "turn_off": "Turn off"
         }
+      }
+    },
+    "button": {
+      "refresh_schedule": {
+        "name": "Refresh schedule"
+      },
+      "stop_timer": {
+        "name": "Stop timer"
+      },
+      "reset_heating_counter": {
+        "name": "Reset heating counter"
+      }
+    },
+    "number": {
+      "rated_power": {
+        "name": "Rated power"
+      },
+      "schedule_interval": {
+        "name": "Schedule refresh interval"
+      },
+      "timer_minutes": {
+        "name": "Timer duration"
+      },
+      "timer_room_temp": {
+        "name": "Timer room temperature"
+      },
+      "timer_element_temp": {
+        "name": "Timer element temperature"
+      }
+    },
+    "text": {
+      "schedule_text": {
+        "name": "Schedule"
+      }
+    },
+    "sensor": {
+      "current_room_temperature": {
+        "name": "Current room temperature"
+      },
+      "target_room_temperature": {
+        "name": "Target room temperature"
+      },
+      "current_element_temperature": {
+        "name": "Current element temperature"
+      },
+      "target_element_temperature": {
+        "name": "Target element temperature"
+      },
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "off": "Off",
+          "manual_room": "Manual (room)",
+          "manual_element": "Manual (element)",
+          "schedule_room": "Schedule (room)",
+          "schedule_element": "Schedule (element)",
+          "timer_room": "Timer – turn off (room)",
+          "timer_element": "Timer – turn off (element)",
+          "timer_return_room": "Timer – return (room)",
+          "timer_return_element": "Timer – return (element)",
+          "antifreeze": "Antifreeze",
+          "error_overheat": "Error: overheat",
+          "error_thermistor": "Error: temperature sensor",
+          "error_work_on_dry": "Error: dry run",
+          "error_open_co": "Error: open heating circuit"
+        }
+      },
+      "timer_remaining": {
+        "name": "Timer remaining"
+      },
+      "heating_time": {
+        "name": "Heating time"
+      },
+      "heating_energy": {
+        "name": "Energy"
+      },
+      "schedule_target_now": {
+        "name": "Schedule target now"
+      },
+      "schedule_next_change": {
+        "name": "Schedule next change"
+      },
+      "schedule_early_start": {
+        "name": "Schedule early start"
+      },
+      "schedule_last_read": {
+        "name": "Schedule last read"
+      },
+      "device_clock": {
+        "name": "Heater clock"
+      },
+      "device_class": {
+        "name": "Device class",
+        "state": {
+          "first": "Class 1",
+          "second": "Class 2"
+        }
+      },
+      "mode_flag": {
+        "name": "Mode bit 7"
+      },
+      "regulator_fill": {
+        "name": "Power regulator fill"
+      },
+      "calculated_power": {
+        "name": "Calculated power"
+      },
+      "pid_value": {
+        "name": "PID value"
+      },
+      "watchdog_resets": {
+        "name": "Watchdog resets"
+      },
+      "raw_room": {
+        "name": "Raw room payload"
+      },
+      "raw_element": {
+        "name": "Raw element payload"
+      },
+      "raw_mode": {
+        "name": "Raw mode payload"
+      },
+      "raw_counter": {
+        "name": "Raw heating counter payload"
+      },
+      "raw_clock": {
+        "name": "Raw clock payload"
+      },
+      "raw_timer": {
+        "name": "Raw timer payload"
+      },
+      "raw_diagnostic": {
+        "name": "Raw diagnostic payload"
       }
     }
   },
@@ -80,8 +215,8 @@
           "schedule_interval": "Schedule refresh interval"
         },
         "data_description": {
-          "rated_power": "Rated power of your heating element, 120–1000 W (default 200). Find it on the element, the invoice, or the radiator's selection table. Energy = heating time × rated power.",
-          "schedule_interval": "Hours between reads of the weekly schedule from the heater, 0–336 h (up to 2 weeks, default 72). 0 = only with the Refresh Schedule button. A read keeps the heater busy for about 2 seconds."
+          "rated_power": "Rated power of your heating element, 120–1000 W (default 200 W). Find it on the element, the invoice, or the radiator's selection table. Energy = heating time × rated power.",
+          "schedule_interval": "Hours between reads of the weekly schedule from the heater, 0–336 h (up to 2 weeks, default 72 h). 0 = only with the Refresh schedule button. A read keeps the heater busy for about 2 seconds."
         }
       }
     }
@@ -89,7 +224,7 @@
   "services": {
     "start_timer": {
       "name": "Start timer",
-      "description": "Heat for a number of minutes. The room thermostat starts a room timer (15–30 °C), the element thermostat an element timer (30–60 °C).",
+      "description": "Heat for a set number of minutes. The room thermostat starts a room timer (15–30 °C), the element thermostat an element timer (30–60 °C).",
       "fields": {
         "minutes": {
           "name": "Minutes",
@@ -109,7 +244,7 @@
   "selector": {
     "at_end": {
       "options": {
-        "return_to_previous": "Return to the previous mode",
+        "return_to_previous": "Return to previous mode",
         "turn_off": "Turn off"
       }
     }
@@ -121,7 +256,99 @@
     },
     "support_read_only": {
       "title": "{name}: read-only, protocol variant not supported",
-      "description": "{name} uses a protocol variant the integration does not support yet (V2 firmware or a second-class device). Readings use the KTX 4 decoding and may be wrong; all writes (mode, temperature, timer, schedule, clock) are blocked. To help add support, see the README, section \"Help add your heater\"."
+      "description": "{name} uses a protocol variant the integration does not support yet (V2 firmware or a class-2 device). Readings use the KTX 4 decoding and may be wrong; all writes (mode, temperature, timer, schedule, clock) are blocked. To help add support, see the README, section \"Help add your heater\"."
+    }
+  },
+  "exceptions": {
+    "device_not_found": {
+      "message": "Could not find Terma Blue device with address {address}."
+    },
+    "unable_to_connect": {
+      "message": "Unable to connect to the heater: {error}"
+    },
+    "communication_error": {
+      "message": "Error communicating with the heater: {error}"
+    },
+    "read_only_heater": {
+      "message": "Writes are not supported for this heater yet (V2 firmware or class-2 device). See the README, section \"Help add your heater\"."
+    },
+    "no_timer_running": {
+      "message": "No timer is running."
+    },
+    "whole_degrees_only": {
+      "message": "Use whole degrees only, got {temperature} °C."
+    },
+    "unknown_preset": {
+      "message": "Unknown preset: {preset}."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperature must be between {min} and {max} °C."
+    },
+    "mode_not_selectable": {
+      "message": "Mode {mode} cannot be selected directly."
+    },
+    "heater_error_mode": {
+      "message": "Heater reports {mode}; only turning it off is allowed."
+    },
+    "write_not_confirmed": {
+      "message": "Heater did not confirm the write: {details}."
+    },
+    "write_failed": {
+      "message": "Write to the heater failed: {error}"
+    },
+    "room_temp_wrong_mode": {
+      "message": "Room temperature can only be set in a room mode."
+    },
+    "element_temp_wrong_mode": {
+      "message": "Element temperature can only be set in an element mode."
+    },
+    "schedule_mode_temp_blocked": {
+      "message": "Temperature cannot be changed while a schedule mode is running; switch to manual mode or start a timer instead."
+    },
+    "schedule_not_read": {
+      "message": "Read the schedule from the heater before changing it."
+    },
+    "schedule_readback_failed": {
+      "message": "Heater did not confirm the schedule: read-back failed."
+    },
+    "schedule_not_confirmed": {
+      "message": "Heater did not confirm the schedule (wrote {wrote}, read {read})."
+    },
+    "schedule_upload_failed": {
+      "message": "Schedule upload failed: {error}"
+    },
+    "schedule_time": {
+      "message": "Schedule not changed: {where} {value}: only full or half hours, 0–24."
+    },
+    "schedule_day": {
+      "message": "Schedule not changed: {where}: unknown day (use mo tu we th fr sa su)."
+    },
+    "schedule_day_order": {
+      "message": "Schedule not changed: {where}: a day range must go forward (Monday first)."
+    },
+    "schedule_heater": {
+      "message": "Schedule not changed: {where} {value}: element temperature must be 30–60 °C."
+    },
+    "schedule_room": {
+      "message": "Schedule not changed: {where} {value}: room temperature must be 15–30 °C (for element, add h, e.g. 45h)."
+    },
+    "schedule_empty": {
+      "message": "Schedule not changed: empty schedule; enter \"off\" for no heating at all."
+    },
+    "schedule_twice": {
+      "message": "Schedule not changed: {where}: day {value} is listed twice."
+    },
+    "schedule_no_blocks": {
+      "message": "Schedule not changed: {where}: no time blocks (e.g. {where} 7-22 24)."
+    },
+    "schedule_block": {
+      "message": "Schedule not changed: {where} {value}: expected FROM-TO TEMP, e.g. 7-22 24."
+    },
+    "schedule_backwards": {
+      "message": "Schedule not changed: {where} {value}: start must be before end (split at midnight)."
+    },
+    "schedule_overlap": {
+      "message": "Schedule not changed: {where} {value}: blocks overlap."
     }
   }
 }

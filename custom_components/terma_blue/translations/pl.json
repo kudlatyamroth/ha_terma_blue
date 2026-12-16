@@ -44,6 +44,67 @@
         }
       }
     },
+    "select": {
+      "mode": {
+        "name": "Tryb",
+        "state": {
+          "off": "Wyłączony",
+          "manual_room": "Ręczny (pomieszczenie)",
+          "manual_heater": "Ręczny (grzałka)",
+          "schedule_room": "Harmonogram (pomieszczenie)",
+          "schedule_heater": "Harmonogram (grzałka)",
+          "timer_room": "Timer – wyłącz (pomieszczenie)",
+          "timer_heater": "Timer – wyłącz (grzałka)",
+          "timer_return_room": "Timer – powrót (pomieszczenie)",
+          "timer_return_heater": "Timer – powrót (grzałka)",
+          "antifreeze": "Przeciwzamrożeniowy",
+          "error_overheat": "Błąd: przegrzanie",
+          "error_thermistor": "Błąd: czujnik temperatury",
+          "error_work_on_dry": "Błąd: praca na sucho",
+          "error_open_co": "Błąd: otwarty obieg CO"
+        }
+      },
+      "after_timer": {
+        "name": "Po timerze",
+        "state": {
+          "return_to_previous": "Wróć do poprzedniego trybu",
+          "turn_off": "Wyłącz"
+        }
+      }
+    },
+    "button": {
+      "refresh_schedule": {
+        "name": "Odśwież harmonogram"
+      },
+      "stop_timer": {
+        "name": "Zatrzymaj timer"
+      },
+      "reset_heating_counter": {
+        "name": "Zeruj licznik grzania"
+      }
+    },
+    "number": {
+      "rated_power": {
+        "name": "Moc znamionowa"
+      },
+      "schedule_interval": {
+        "name": "Odświeżanie harmonogramu"
+      },
+      "timer_minutes": {
+        "name": "Czas trwania timera"
+      },
+      "timer_room_temp": {
+        "name": "Temperatura timera (pomieszczenie)"
+      },
+      "timer_element_temp": {
+        "name": "Temperatura timera (grzałka)"
+      }
+    },
+    "text": {
+      "schedule_text": {
+        "name": "Harmonogram"
+      }
+    },
     "sensor": {
       "current_room_temperature": {
         "name": "Aktualna temperatura pomieszczenia"
@@ -58,16 +119,90 @@
         "name": "Zadana temperatura grzałki"
       },
       "operating_mode": {
-        "name": "Tryb pracy"
-      }
-    },
-    "select": {
-      "after_timer": {
-        "name": "Po timerze",
+        "name": "Tryb pracy",
         "state": {
-          "return_to_previous": "Powrót do poprzedniego trybu",
-          "turn_off": "Wyłącz"
+          "off": "Wyłączony",
+          "manual_room": "Ręczny (pomieszczenie)",
+          "manual_element": "Ręczny (grzałka)",
+          "schedule_room": "Harmonogram (pomieszczenie)",
+          "schedule_element": "Harmonogram (grzałka)",
+          "timer_room": "Timer – wyłącz (pomieszczenie)",
+          "timer_element": "Timer – wyłącz (grzałka)",
+          "timer_return_room": "Timer – powrót (pomieszczenie)",
+          "timer_return_element": "Timer – powrót (grzałka)",
+          "antifreeze": "Przeciwzamrożeniowy",
+          "error_overheat": "Błąd: przegrzanie",
+          "error_thermistor": "Błąd: czujnik temperatury",
+          "error_work_on_dry": "Błąd: praca na sucho",
+          "error_open_co": "Błąd: otwarty obieg CO"
         }
+      },
+      "timer_remaining": {
+        "name": "Pozostały czas timera"
+      },
+      "heating_time": {
+        "name": "Czas grzania"
+      },
+      "heating_energy": {
+        "name": "Energia"
+      },
+      "schedule_target_now": {
+        "name": "Aktualny cel harmonogramu"
+      },
+      "schedule_next_change": {
+        "name": "Następna zmiana harmonogramu"
+      },
+      "schedule_early_start": {
+        "name": "Wcześniejszy start harmonogramu"
+      },
+      "schedule_last_read": {
+        "name": "Ostatni odczyt harmonogramu"
+      },
+      "device_clock": {
+        "name": "Zegar grzejnika"
+      },
+      "device_class": {
+        "name": "Klasa urządzenia",
+        "state": {
+          "first": "Klasa 1",
+          "second": "Klasa 2"
+        }
+      },
+      "mode_flag": {
+        "name": "Bit 7 trybu"
+      },
+      "regulator_fill": {
+        "name": "Wypełnienie regulatora mocy"
+      },
+      "calculated_power": {
+        "name": "Obliczona moc"
+      },
+      "pid_value": {
+        "name": "Wartość PID"
+      },
+      "watchdog_resets": {
+        "name": "Resety watchdoga"
+      },
+      "raw_room": {
+        "name": "Surowe dane pomieszczenia"
+      },
+      "raw_element": {
+        "name": "Surowe dane grzałki"
+      },
+      "raw_mode": {
+        "name": "Surowe dane trybu"
+      },
+      "raw_counter": {
+        "name": "Surowe dane licznika grzania"
+      },
+      "raw_clock": {
+        "name": "Surowe dane zegara"
+      },
+      "raw_timer": {
+        "name": "Surowe dane timera"
+      },
+      "raw_diagnostic": {
+        "name": "Surowe dane diagnostyczne"
       }
     }
   },
@@ -80,8 +215,8 @@
           "schedule_interval": "Odświeżanie harmonogramu"
         },
         "data_description": {
-          "rated_power": "Moc znamionowa grzałki, 120–1000 W (domyślnie 200). Znajdziesz ją na grzałce, na fakturze lub w tabeli doboru grzejnika. Energia = czas grzania × moc znamionowa.",
-          "schedule_interval": "Co ile godzin odczytywać tygodniowy harmonogram z grzejnika, 0–336 h (do 2 tygodni, domyślnie 72). 0 = tylko przyciskiem Refresh Schedule. Odczyt zajmuje grzejnik na około 2 sekundy."
+          "rated_power": "Moc znamionowa grzałki, 120–1000 W (domyślnie 200 W). Znajdziesz ją na grzałce, na fakturze lub w tabeli doboru grzejnika. Energia = czas grzania × moc znamionowa.",
+          "schedule_interval": "Co ile godzin odczytywać tygodniowy harmonogram z grzejnika, 0–336 h (do 2 tygodni, domyślnie 72 h). 0 = tylko przyciskiem Odśwież harmonogram. Odczyt trwa około 2 sekund (w tym czasie grzejnik jest zajęty)."
         }
       }
     }
@@ -89,11 +224,11 @@
   "services": {
     "start_timer": {
       "name": "Uruchom timer",
-      "description": "Grzanie przez podaną liczbę minut. Termostat pomieszczenia uruchamia timer pomieszczenia (15–30 °C), termostat grzałki timer grzałki (30–60 °C).",
+      "description": "Grzanie przez podaną liczbę minut. Termostat pomieszczenia uruchamia timer pomieszczenia (15–30 °C), a termostat grzałki — timer grzałki (30–60 °C).",
       "fields": {
         "minutes": {
           "name": "Minuty",
-          "description": "Długość timera, 1–240 minut."
+          "description": "Czas trwania timera, 1–240 minut."
         },
         "temperature": {
           "name": "Temperatura",
@@ -101,7 +236,7 @@
         },
         "at_end": {
           "name": "Po zakończeniu",
-          "description": "Co grzejnik robi po zakończeniu timera."
+          "description": "Co grzejnik ma zrobić po zakończeniu timera."
         }
       }
     }
@@ -109,7 +244,7 @@
   "selector": {
     "at_end": {
       "options": {
-        "return_to_previous": "Powrót do poprzedniego trybu",
+        "return_to_previous": "Wróć do poprzedniego trybu",
         "turn_off": "Wyłącz"
       }
     }
@@ -117,11 +252,103 @@
   "issues": {
     "support_untested": {
       "title": "{name}: model nietestowany",
-      "description": "Integracja jest testowana tylko z Terma KTX 4 Blue. {name} wygląda na inny model Terma Blue; MOA Blue teoretycznie powinien działać, ale nie jest to potwierdzone. Wszystko pozostaje włączone. Zgłoś, co działa, a co nie (README, sekcja „Help add your heater”)."
+      "description": "Integracja jest testowana tylko z grzejnikiem Terma KTX 4 Blue. {name} wygląda na inny model Terma Blue; MOA Blue teoretycznie powinien działać, ale nie jest to potwierdzone. Wszystko pozostaje włączone. Zgłoś, co działa, a co nie (README, sekcja „Help add your heater”)."
     },
     "support_read_only": {
       "title": "{name}: tylko odczyt, nieobsługiwany wariant protokołu",
-      "description": "{name} używa wariantu protokołu, którego integracja jeszcze nie obsługuje (oprogramowanie V2 albo urządzenie drugiej klasy). Odczyty używają dekodowania KTX 4 i mogą być błędne; wszystkie zapisy (tryb, temperatura, timer, harmonogram, zegar) są zablokowane. Jak pomóc dodać obsługę: README, sekcja „Help add your heater”."
+      "description": "{name} używa wariantu protokołu, którego integracja jeszcze nie obsługuje (oprogramowanie V2 albo urządzenie klasy 2). Odczyty używają dekodowania KTX 4 i mogą być błędne; wszystkie zapisy (tryb, temperatura, timer, harmonogram, zegar) są zablokowane. Jak pomóc dodać obsługę: README, sekcja „Help add your heater”."
+    }
+  },
+  "exceptions": {
+    "device_not_found": {
+      "message": "Nie znaleziono urządzenia Terma Blue o adresie {address}."
+    },
+    "unable_to_connect": {
+      "message": "Nie można połączyć się z grzejnikiem: {error}"
+    },
+    "communication_error": {
+      "message": "Błąd komunikacji z grzejnikiem: {error}"
+    },
+    "read_only_heater": {
+      "message": "Zapis do tego grzejnika nie jest jeszcze obsługiwany (oprogramowanie V2 lub urządzenie klasy 2). Zobacz README, sekcja „Help add your heater”."
+    },
+    "no_timer_running": {
+      "message": "Żaden timer nie jest uruchomiony."
+    },
+    "whole_degrees_only": {
+      "message": "Podaj pełne stopnie, otrzymano {temperature} °C."
+    },
+    "unknown_preset": {
+      "message": "Nieznany tryb predefiniowany: {preset}."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperatura musi mieścić się w zakresie {min}–{max} °C."
+    },
+    "mode_not_selectable": {
+      "message": "Trybu {mode} nie można wybrać ręcznie."
+    },
+    "heater_error_mode": {
+      "message": "Grzejnik zgłasza błąd ({mode}); dozwolone jest tylko wyłączenie."
+    },
+    "write_not_confirmed": {
+      "message": "Grzejnik nie potwierdził zapisu: {details}."
+    },
+    "write_failed": {
+      "message": "Zapis do grzejnika nie powiódł się: {error}"
+    },
+    "room_temp_wrong_mode": {
+      "message": "Temperaturę pomieszczenia można ustawić tylko w trybie pomieszczenia."
+    },
+    "element_temp_wrong_mode": {
+      "message": "Temperaturę grzałki można ustawić tylko w trybie grzałki."
+    },
+    "schedule_mode_temp_blocked": {
+      "message": "Nie można zmienić temperatury w trybie harmonogramu; przełącz na tryb ręczny albo uruchom timer."
+    },
+    "schedule_not_read": {
+      "message": "Najpierw odczytaj harmonogram z grzejnika, zanim go zmienisz."
+    },
+    "schedule_readback_failed": {
+      "message": "Grzejnik nie potwierdził harmonogramu: nieudany odczyt kontrolny."
+    },
+    "schedule_not_confirmed": {
+      "message": "Grzejnik nie potwierdził harmonogramu (zapisano {wrote}, odczytano {read})."
+    },
+    "schedule_upload_failed": {
+      "message": "Wysyłanie harmonogramu nie powiodło się: {error}"
+    },
+    "schedule_time": {
+      "message": "Nie zmieniono harmonogramu: {where} {value}: tylko pełne godziny lub połówki, 0–24."
+    },
+    "schedule_day": {
+      "message": "Nie zmieniono harmonogramu: {where}: nieznany dzień (użyj pn wt sr cz pt sb nd)."
+    },
+    "schedule_day_order": {
+      "message": "Nie zmieniono harmonogramu: {where}: zakres dni musi iść do przodu (od poniedziałku)."
+    },
+    "schedule_heater": {
+      "message": "Nie zmieniono harmonogramu: {where} {value}: temperatura grzałki musi wynosić 30–60 °C."
+    },
+    "schedule_room": {
+      "message": "Nie zmieniono harmonogramu: {where} {value}: temperatura pomieszczenia musi wynosić 15–30 °C (dla grzałki dodaj g, np. 45g)."
+    },
+    "schedule_empty": {
+      "message": "Nie zmieniono harmonogramu: pusty harmonogram; wpisz „wył”, aby wyłączyć grzanie na cały tydzień."
+    },
+    "schedule_twice": {
+      "message": "Nie zmieniono harmonogramu: {where}: dzień {value} wpisany dwa razy."
+    },
+    "schedule_no_blocks": {
+      "message": "Nie zmieniono harmonogramu: {where}: brak godzin i temperatury (np. {where} 7-22 24)."
+    },
+    "schedule_block": {
+      "message": "Nie zmieniono harmonogramu: {where} {value}: oczekiwano OD-DO TEMP, np. 7-22 24."
+    },
+    "schedule_backwards": {
+      "message": "Nie zmieniono harmonogramu: {where} {value}: początek musi być przed końcem (podziel o północy)."
+    },
+    "schedule_overlap": {
+      "message": "Nie zmieniono harmonogramu: {where} {value}: bloki nachodzą na siebie."
     }
   }
 }

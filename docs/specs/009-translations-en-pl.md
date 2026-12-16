@@ -1,6 +1,6 @@
 # SPEC-009: Full EN + PL Localization of Entities, States and Exceptions
 
-- **Status:** Approved (2026-12-16)
+- **Status:** In Progress (step 1 done 2026-12-17)
 - **Date Created:** 2026-12-16
 - **Area:** Integration code, Translations
 - **Related:** `docs/STATUS.md`, `docs/LESSONS.md`, `docs/specs/001-rebrand-ktx4-and-tooling.md`
@@ -313,7 +313,7 @@ No BLE hardware measurements needed; UI check on the live HA instance after depl
 
 ## 7. Step-by-Step Checklist
 
-- [ ] **Step 1:** Update `strings.json`, `translations/en.json`, `translations/pl.json` with all 39 entity translations, enum/select states, 30 exception messages, and copy fixes; add `tests/test_translations.py` for JSON parity and structure.
+- [x] **Step 1:** (2026-12-17, 321 tests; JSON built from the section 4 tables; also EN "Refresh Schedule button" → "Refresh schedule button" in the options text for sentence case; entities still use their hardcoded names until step 2) Update `strings.json`, `translations/en.json`, `translations/pl.json` with all 39 entity translations, enum/select states, 30 exception messages, and copy fixes; add `tests/test_translations.py` for JSON parity and structure.
 - [ ] **Step 2:** Wire `translation_key` across all 6 entity platforms (`climate.py`, `select.py`, `button.py`, `number.py`, `text.py`, `sensor.py`), remove shadowing `_attr_name`/`name`, add `SensorDeviceClass.ENUM` + options on `operating_mode` and `device_class`, add `async_added_to_hass()` refresh and `_language()` in `entity.py`, extend `tests/test_translations.py` to cover all live entities and enum/select options.
 - [ ] **Step 3:** Wire translated exceptions (`translation_domain`, `translation_key`, `translation_placeholders` + English fallback) across `__init__.py`, `coordinator.py`, `climate.py`, `select.py`, `api.py`, `text.py`; update dynamic Python texts (`status.py`, `sensor.py`, `schedule.py`, `schedule_text.py`, `text.py`); update unit tests and verify all exception keys in `tests/test_translations.py`.
 - [ ] **Step 4:** Full verification (`just py-check`, `just test`), deploy to HA for owner UI check (section 5), update `docs/LESSONS.md`, `docs/STATUS.md`, and complete Retro.
