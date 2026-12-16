@@ -27,7 +27,7 @@ z propozycją commita po każdym kroku. Szczegóły: `AGENTS.md`,
 
 ---
 
-## Etap 1 — SPEC-001: Rebranding MOA → KTX 4 + porządek w narzędziach
+## Etap 1 — SPEC-001: Rebranding MOA → KTX 4 + porządek w narzędziach ✅ (2026-12-16)
 
 Cel: nic w repo nie mówi już „MOA”, integracja instaluje się jako osobna domena.
 Na tym etapie logika BLE się nie zmienia.
@@ -39,7 +39,7 @@ Na tym etapie logika BLE się nie zmienia.
 2. **Domena i katalog:** `custom_components/terma_moa_blue/` → `custom_components/terma_blue/`,
    `DOMAIN = "terma_blue"`, `loggers`, nazwy klas `TermaMoaBlue*` → `TermaBlue*`.
 3. **`manifest.json`:** `name`, `domain`, `codeowners`, `documentation` / `issue_tracker` →
-   `github.com/kudlatyamroth/terma_ktx_4_blue`, `version` → `0.1.0`.
+   `github.com/kudlatyamroth/ha_terma_blue`, `version` → `0.1.0`.
    Matcher `bluetooth`: zamiast `local_name: "MOA Blue*"` — prawdziwa nazwa rozgłoszeniowa
    KTX 4 (do odczytania z logów ESPHome) i/lub `service_uuid`.
 4. **`device_info`:** `model: "KTX 4 Blue"` (w `climate.py` i `sensor.py` — wyciągnąć do jednej funkcji).

@@ -153,3 +153,13 @@ _(empty)_
   - *Symptom:* the HA discovery card showed `terma_blue` and "icon not available".
   - *Root Cause:* the flow set no `title_placeholders` and strings had no `flow_title`; custom integrations are not in the brands CDN.
   - *Rule / Fix:* set `self.context["title_placeholders"]` in the discovery step + `"flow_title": "{name}"` in strings/translations; ship icons in `custom_components/terma_blue/brand/` (`icon.png`, `dark_icon.png`, `@2x`), served locally since HA 2026.x.
+
+- **Entity IDs carry the area prefix (2026-12-16, SPEC-001)**
+  - *Symptom:* README examples used `climate.ktx4_blue_terma_…`; the owner's entities are `climate.ubikacja_ktx4_blue_terma_…`.
+  - *Root Cause:* current HA builds the entity ID from area + device name + entity name.
+  - *Rule / Fix:* docs give example IDs "with no area" and tell users to copy theirs from the device page.
+
+- **Upstream changelog is incomplete (2026-12-16, SPEC-001)**
+  - *Symptom:* CHANGELOG stopped at 1.0.14, but the code had the global BT lock and polling jitter.
+  - *Root Cause:* upstream 1.0.15–1.0.20 (@Orfin2) were committed without changelog entries.
+  - *Rule / Fix:* before writing credits or "Changed" entries, check `git log -S` for who added the code, not only the changelog.

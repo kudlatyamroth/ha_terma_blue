@@ -130,9 +130,9 @@ None (advertised name known: `KTX4 Blue TERMA`).
 
 ## 6. Verification Plan
 
-- [ ] `just py-check` clean
-- [ ] `grep -rni moa` only hits the fork origin / upstream history / credits
-- [ ] hassfest + HACS green in CI
+- [x] `just py-check` clean (2026-12-16, 311 tests pass)
+- [x] `grep -rni moa` only hits the fork origin / upstream history / credits, MOA as an untested model (discovery, warning, tests) and `PAIRING_GUIDE.md` (SPEC-002 rewrites it)
+- [ ] hassfest + HACS green in CI (owner checks after the push)
 - [x] Owner: integration installs in HA under the new domain and the device is found
 - [x] Owner: no Repairs issue for the KTX 4 (tested kind)
 
@@ -147,10 +147,17 @@ None (advertised name known: `KTX4 Blue TERMA`).
 - [x] **Step 4:** (2026-12-16; README took the still-valid bits: two-thermostat card with current entity IDs, troubleshooting "not in the list" / "already configured" / "unable to connect" (one connection, PAIRING_GUIDE), multiple heaters; old bluetoothctl steps and MOA examples dropped, README rewrite in step 5) Remove `HA_custom_thermostat_panel/`, `pair_terma.sh`; merge INSTALL / QUICKSTART /
       EXAMPLES into README.
 - [x] **Step 5:** (2026-12-16; README from the code: features, warning, pairing → ESPHome yaml + PAIRING_GUIDE, examples with current entity IDs, Help add your heater; info.md short with the same warning; CHANGELOG 0.1.0 + upstream history (1.0.15–1.0.20 by @Orfin2 noted, upstream "Unreleased" wish list dropped); LICENSE fork line; CREDITS thanks @Orfin2) Rewrite `README.md`, `info.md`, `CHANGELOG.md`; untested-models warning at the top, "Help add your heater" section.
-- [ ] **Step 6:** Full verification, LESSONS + STATUS update.
+- [x] **Step 6:** (2026-12-16; py-check + 311 tests; leftover `.icons/` with the MOA logo note removed, `brand/` replaces it; AGENTS intro updated; CI left to the owner) Full verification, LESSONS + STATUS update.
 
 ## 8. Retro
 
-- **Obstacles:**
-- **Root cause & solution:**
-- **Entries added to `docs/LESSONS.md`:**
+- **Obstacles:** a domain rename breaks existing installs; HA cannot match discovery by MAC prefix;
+  V2 / second-class heaters cannot be tested here; the discovery card showed the raw domain and no
+  icon; the upstream docs were MOA-only and partly wrong (bluetoothctl pairing, LE temperatures).
+- **Root cause & solution:** rename done once (`terma_blue`, chosen to cover other Terma Blue
+  heaters); discovery by name, manual pick by MAC prefix / service; model check from the name,
+  GATT services and b8 device class → Repairs warning, read-only for V2 / second class;
+  `flow_title` + local `brand/` icons; README / info / CHANGELOG rewritten from the code, the old
+  guides and panel removed. Verified on the owner's HA (2026-12-16).
+- **Entries added to `docs/LESSONS.md`:** discovery card domain / icon (`flow_title`, `brand/`);
+  entity IDs carry the area prefix; upstream changelog is incomplete (read git log for credits).

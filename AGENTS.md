@@ -1,8 +1,9 @@
-# Agent Harness & Guidelines for Terma KTX 4 Blue
+# Agent Harness & Guidelines for Terma Blue
 
-**terma_ktx_4_blue** is a Home Assistant custom integration (HACS) for the **Terma KTX 4 Blue**
-electric heating element over Bluetooth Low Energy. It is a fork of `johnfromul/terma_moa_blue`
-being migrated from MOA Blue to KTX 4 Blue (see `PLAN.md`).
+**Terma Blue** (domain `terma_blue`, repo `kudlatyamroth/ha_terma_blue`) is a Home Assistant custom
+integration (HACS) for Terma Blue electric heating elements over Bluetooth Low Energy, developed
+and tested with the **Terma KTX 4 Blue**. It is a fork of `johnfromul/terma_moa_blue`,
+rebranded to Terma Blue in SPEC-001 (see `PLAN.md`).
 
 This file is the always-in-context router. Keep context lean: read only the docs and skills
 relevant to the current task.
