@@ -50,9 +50,12 @@ This is an unofficial integration, not affiliated with or endorsed by Terma.
 
 ## Installation
 
-### HACS
+### Marketplace / HACS
 
-1. HACS → three dots → **Custom repositories** → add
+Home Assistant 2026.11 and newer has HACS built in as the **Marketplace**; older versions use
+the HACS integration. The steps are the same:
+
+1. Marketplace (or HACS) → three dots → **Custom repositories** → add
    `https://github.com/kudlatyamroth/ha_terma_blue`, type **Integration**.
 2. Search for **Terma Blue**, download, restart Home Assistant.
 
