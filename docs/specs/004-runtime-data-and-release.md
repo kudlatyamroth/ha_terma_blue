@@ -126,7 +126,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - [ ] `just test`
 - [ ] hassfest + HACS (CI)
 - [x] Owner: reload works after `runtime_data` (measurement 1, 2026-12-17)
-- [ ] Owner: HACS install of `v0.1.0` works (measurement 4)
+- [x] Owner: HACS install of `v0.1.0` works (measurement 4, 2026-12-17, through the Marketplace)
 - [ ] `just cz check` passes on a branch with Conventional Commits and fails on a bad message
 - [ ] CI: the commit check runs on a PR; after the next merge with `fix:` / `feat:` the release
       workflow bumps `pyproject.toml` + `manifest.json`, adds the CHANGELOG section, tags and
@@ -138,7 +138,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - [x] **Step 1:** (2026-12-17, 336 tests unchanged; `TermaBlueConfigEntry` in `coordinator.py`, no `hass.data` left; owner: reload works, entities come back) `runtime_data` migration (code + tests); stop for measurement 1.
 - [x] **Step 2:** (2026-12-17; `terma-blue` 0.1.0, description no longer KTX-4-only, `uv.lock` updated offline) `pyproject.toml` name / version; CHANGELOG date placeholder stays until the
       release.
-- [ ] **Step 3:** (prepared 2026-12-17: CHANGELOG 0.1.0 completed with SPEC-002 / SPEC-009 / runtime_data and dated 2026-12-17, release notes written; waiting for measurements 2–4) Release notes text + owner instructions (measurements 2–4); set the CHANGELOG
+- [x] **Step 3:** (2026-12-17: CHANGELOG 0.1.0 completed with SPEC-002 / SPEC-009 / runtime_data and dated; PR #1 merged; release https://github.com/kudlatyamroth/ha_terma_blue/releases/tag/v0.1.0 (tag `v0.1.0` = `d336333`, full release, not pre-release); owner installed it through the Marketplace (HA UI: "Niestandardowe repozytoria" = custom repositories) without problems) Release notes text + owner instructions (measurements 2–4); set the CHANGELOG
       date when the owner creates the release.
 - [ ] **Step 3b:** commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
       README note; stop for measurement 5 (next merge).
