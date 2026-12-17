@@ -209,6 +209,17 @@ The workflow bumps `pyproject.toml` and `manifest.json`, adds the CHANGELOG sect
 and creates the GitHub release. Use a merge commit or rebase; with squash only the pull request
 title counts, so it must be a Conventional Commit too.
 
+To choose the version yourself (e.g. the first stable 1.0.0), add a footer line to one commit of
+the pull request:
+
+```
+feat: first stable release
+
+Release-As: 1.0.0
+```
+
+A breaking change (`feat!:` or a `BREAKING CHANGE:` footer) bumps the major version.
+
 ## Credits
 
 A fork of [johnfromul/terma_moa_blue](https://github.com/johnfromul/terma_moa_blue) by

@@ -54,4 +54,3 @@ tag_format = "v$version"
 version_files = ["custom_components/terma_blue/manifest.json:\"version\""]
 update_changelog_on_bump = true
 changelog_incremental = true
-major_version_zero = true

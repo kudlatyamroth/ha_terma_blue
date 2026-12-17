@@ -81,10 +81,14 @@ Owner workflow: `feature/…` branch → PR → merge to `main` → a release co
   `version_provider = "uv"` (reads / writes `project.version` and the project entry in `uv.lock`), `tag_format = "v$version"`,
   `version_files = ["custom_components/terma_blue/manifest.json:\"version\""]` (line regex, works
   for JSON), `update_changelog_on_bump = true`, incremental changelog (the hand-written 0.1.0
-  section and the upstream history stay below), `major_version_zero = true` (breaking changes
-  bump the minor version while < 1.0).
+  section and the upstream history stay below). `major_version_zero` dropped 2026-12-17 (owner
+  plans 1.0): a breaking change bumps the major version.
 - Bumps: `fix:` / `perf:` → patch, `feat:` → minor; `docs:`, `chore:`, `refactor:`, `test:`,
   `ci:` alone → no release.
+- `Release-As: X.Y.Z` footer (owner decision 2026-12-17, for 1.0.0): the workflow reads it from the
+  commits since the last tag and passes it to `cz bump X.Y.Z`; the CHANGELOG section still lists
+  the commits of the PR. A manual `workflow_dispatch` was rejected: after the bot's bump commit
+  there is nothing since the tag and `cz bump 1.0.0` fails with "No commits found" (exit 3).
 - `.github/workflows/release.yml` on push to `main`: `astral-sh/setup-uv`, then
   `uv run --only-group release cz bump` (bump, CHANGELOG, commit `bump: version X → Y`, tag), push
   with `permissions: contents: write` (no `commitizen-action`: it installs with pip; owner: uv only);
@@ -120,6 +124,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 | 4 | HACS → Terma Blue (custom repository already added, or add it) → Download `v0.1.0` → restart HA | Integration page shows version 0.1.0; heater still works; the existing entry and entities are kept |
 | 5 | After step 3b: merge a branch with a `fix:` commit into `main` | The release workflow run (link), the new tag / release, `manifest.json` version in the bump commit |
 | 6 | After step 3c: fork `hacs/default`, add the line, open the PR | Link to the PR |
+| 7 | After step 3b+: merge it | Release run green, no release; 1.0.0 comes later with a PR that has the footer |
 
 ## 6. Verification Plan
 
@@ -143,6 +148,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
       date when the owner creates the release.
 - [x] **Step 3b:** (2026-12-17: `commitizen` 4.20 in its own `release` dependency group (default group, CI installs only it), `[tool.commitizen]` with the `uv` version provider, `just cz`, `release.yml` and `commits.yml` on `setup-uv` + `uv run --locked --only-group release` (no pip / pipx, owner 2026-12-17), README "Releases"; CHANGELOG heading `## v0.1.0 (2026-12-17)` because incremental mode does not parse `## [0.1.0] - …`; local bump in a scratch clone: 0.1.0 → 0.1.1 in pyproject + manifest + uv.lock, `docs:` only = exit 0 without bump, section above 0.1.0, notes file = new section only; owner: "Commit messages" check passed on the PR; merged; Release run green without a bump, commit or release (no feat / fix / perf); measurement 5: `fix:` merge → bot commit `bump: version 0.1.0 → 0.1.1` (15c2503) with CHANGELOG, manifest, pyproject, uv.lock; tag `v0.1.1` on it; full release https://github.com/kudlatyamroth/ha_terma_blue/releases/tag/v0.1.1 with the new section as notes) commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
       README note; stop for measurement 5 (next merge).
+- [ ] **Step 3b+:** (2026-12-17, scratch clone: tag `v0.1.2`, `feat:` with `Release-As: 1.0.0` → `v1.0.0`, section lists the PR commits) `Release-As` footer in `release.yml`, `major_version_zero` dropped, README note; stop for measurement 7 (merge, no release: only `ci:` / `docs:`).
 - [ ] **Step 3c:** `hacs/default` line + PR text; stop for measurement 6.
 - [ ] **Step 4:** Full verification, LESSONS + STATUS + PLAN update.
 

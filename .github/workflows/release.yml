@@ -21,8 +21,10 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           cz() { uv run --quiet --locked --only-group release cz "$@"; }
           before=$(cz version --project)
+          # A "Release-As: X.Y.Z" line in a commit since the last tag sets the version (e.g. 1.0.0).
+          manual=$(git log "$(git describe --tags --abbrev=0)..HEAD" --format=%B | sed -n 's/^Release-As: *//p' | head -1)
           # 21 = no feat / fix / perf since the last tag: no bump, no release.
-          cz --no-raise 21 bump --yes --changelog-to-stdout --git-output-to-stderr > release-notes.md
+          cz --no-raise 21 bump --yes --changelog-to-stdout --git-output-to-stderr $manual > release-notes.md
           after=$(cz version --project)
           if [[ "$after" != "$before" ]]; then
             git push origin HEAD:main "v$after"
