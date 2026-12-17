@@ -196,3 +196,15 @@ _(empty)_
   - *Symptom:* a dry-run `cz bump --changelog` rebuilt the whole 0.1.0 section from git history above the hand-written one.
   - *Root Cause:* the incremental parser does not read `## [0.1.0] - 2026-12-17` as a version, so it finds no latest release.
   - *Rule / Fix:* release headings use the commitizen form `## v0.1.0 (2026-12-17)`; test bumps in a scratch clone (`git clone . <scratch>`), never in the repo.
+
+- **No pip in CI: `commitizen-action` is replaced by plain `uv run` (2026-12-17, SPEC-004)**
+  - *Symptom:* the official `commitizen-tools/commitizen-action` runs `pip install commitizen` in its Docker image; the owner allows only uv / uvx.
+  - *Rule / Fix:* `astral-sh/setup-uv` (pinned full version: v10 has no moving major tag) + `uv run --locked --only-group release cz …`; commitizen lives in its own `release` group so CI does not install Home Assistant; `version_provider = "uv"` bumps `uv.lock` too.
+
+- **Pushes made with `GITHUB_TOKEN` start no workflow (2026-12-17, SPEC-004)**
+  - *Symptom:* the bot's `bump:` commit and tag have no HACS / hassfest run of their own.
+  - *Rule / Fix:* this is what stops the release loop; for "successful action" links (e.g. the hacs/default PR) use the runs of the merge commit just before the bump.
+
+- **A release version cannot be forced by hand after the bot bump (2026-12-17, SPEC-004)**
+  - *Symptom:* `cz bump 1.0.0` on a `main` that ends on the tagged bump commit exits 3 ("No commits found"), so a `workflow_dispatch` "release 1.0.0" button cannot work.
+  - *Rule / Fix:* choose the version in the PR with a `Release-As: X.Y.Z` footer; `release.yml` reads it from the commits since the last tag and passes it to `cz bump`.

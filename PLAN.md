@@ -114,6 +114,9 @@ usunąć klimat „Room”, jeśli ma dodatkowe tryby — `preset_modes`).
 
 ## Etap 4 — SPEC-004: Stabilność i modernizacja (opcjonalnie)
 
+✅ Zrobione 2026-12-17: `runtime_data`, wydania `v0.1.0` i `v0.1.1`, automatyczne wydania (commitizen),
+PR do HACS default (hacs/default#16649). Notify zamiast pollingu i stałe połączenie → osobny spec później.
+
 - `ConfigFlowResult` zamiast `FlowResult`, `entry.runtime_data` zamiast `hass.data`.
 - Obsługa `client.pair()` zależnie od wyniku SPEC-002.
 - Interwał odpytywania, ewentualnie notify zamiast pollingu (jeśli KTX 4 wspiera).

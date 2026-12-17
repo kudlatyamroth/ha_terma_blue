@@ -1,6 +1,6 @@
 # SPEC-004: `runtime_data` and the v0.1.0 release
 
-- **Status:** In Progress (steps 1–3b done 2026-12-17; extended 2026-12-17 with automated releases (commitizen) and the HACS / Marketplace submission, owner approved)
+- **Status:** Complete (2026-12-17; measurement 7 = merge of `feature/release-as`; hacs/default#16649 waits for HACS review)
 - **Date Created:** 2026-12-16
 - **Area:** Integration code, Tooling, Docs
 - **Related:** `PLAN.md` stage 4, `docs/STATUS.md`, PR #1 (`feature/rebrand-to-ktx` → `main`)
@@ -31,7 +31,7 @@ PLAN stage 4 items and where they stand:
 - [x] No decoding changes.
 - [x] No new BLE writes.
 - [x] Owner measurement steps written out (section 5).
-- [ ] Python passes `ruff` + `ty` (`just py-check`).
+- [x] Python passes `ruff` + `ty` (`just py-check`).
 
 ## 3. Affected Files
 
@@ -128,9 +128,9 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 
 ## 6. Verification Plan
 
-- [ ] `just py-check`
-- [ ] `just test`
-- [ ] hassfest + HACS (CI)
+- [x] `just py-check` (2026-12-17, clean)
+- [x] `just test` (2026-12-17, 336 passed)
+- [x] hassfest + HACS (CI): green on `main` before `v0.1.0` and `v0.1.1`
 - [x] Owner: reload works after `runtime_data` (measurement 1, 2026-12-17)
 - [x] Owner: HACS install of `v0.1.0` works (measurement 4, 2026-12-17, through the Marketplace)
 - [x] (2026-12-17; bad message exits 14) `just cz check` passes on a branch with Conventional Commits and fails on a bad message
@@ -150,13 +150,19 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
       README note; stop for measurement 5 (next merge).
 - [ ] **Step 3b+:** (2026-12-17, scratch clone: tag `v0.1.2`, `feat:` with `Release-As: 1.0.0` → `v1.0.0`, section lists the PR commits) `Release-As` footer in `release.yml`, `major_version_zero` dropped, README note; stop for measurement 7 (merge, no release: only `ci:` / `docs:`).
 - [x] **Step 3c:** (2026-12-17: rules re-read on hacs.xyz and in `hacs/default` `checks.yml`; repo meets them (description, issues, topics, MIT, not archived, release `v0.1.1` after green HACS + hassfest on `main`; being a GitHub fork is not a rule); line and PR text in section 9; owner opened https://github.com/hacs/default/pull/16649 "Adds new integration [kudlatyamroth/ha_terma_blue]" (one line, editable, label `New default repository`; JSON / JQ / Sorted green, first run of the other checks cancelled when the label was added, second run started); review takes months) `hacs/default` line + PR text; stop for measurement 6.
-- [ ] **Step 4:** Full verification, LESSONS + STATUS + PLAN update.
+- [x] **Step 4:** (2026-12-17) Full verification, LESSONS + STATUS + PLAN update.
 
 ## 8. Retro
 
-- **Obstacles:**
-- **Root cause & solution:**
-- **Entries added to `docs/LESSONS.md`:**
+- **Obstacles:** commitizen's incremental changelog did not see the hand-written `## [0.1.0]`
+  heading; `commitizen-action` installs with pip (owner: uv only); a manual `workflow_dispatch`
+  release cannot work because `main` always ends on a tagged bump commit.
+- **Root cause & solution:** heading renamed to `## v0.1.0 (2026-12-17)`; workflows run `cz`
+  through `setup-uv` + `uv run --only-group release` with the `uv` version provider (bumps
+  `uv.lock` too); the version is chosen with a `Release-As: X.Y.Z` commit footer instead.
+  Every workflow change was tried first in a scratch clone with a real `cz bump`.
+- **Entries added to `docs/LESSONS.md`:** commitizen incremental headings; no pip in CI
+  (commitizen-action); bot pushes start no workflow; manual bump needs commits since the tag.
 
 ## 9. `hacs/default` PR (step 3c)
 
