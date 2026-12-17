@@ -137,7 +137,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - [x] CI: the commit check runs on a PR (passed on the `feature/release-automation` PR, 2026-12-17); after the next merge with `fix:` / `feat:` the release
       workflow bumps `pyproject.toml` + `manifest.json`, adds the CHANGELOG section, tags and
       creates the GitHub release (measurement 5, 2026-12-17: v0.1.1)
-- [ ] Owner: the `hacs/default` PR is open (measurement 6)
+- [x] Owner: the `hacs/default` PR is open (measurement 6, 2026-12-17: hacs/default#16649)
 
 ## 7. Step-by-Step Checklist
 
@@ -149,7 +149,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - [x] **Step 3b:** (2026-12-17: `commitizen` 4.20 in its own `release` dependency group (default group, CI installs only it), `[tool.commitizen]` with the `uv` version provider, `just cz`, `release.yml` and `commits.yml` on `setup-uv` + `uv run --locked --only-group release` (no pip / pipx, owner 2026-12-17), README "Releases"; CHANGELOG heading `## v0.1.0 (2026-12-17)` because incremental mode does not parse `## [0.1.0] - …`; local bump in a scratch clone: 0.1.0 → 0.1.1 in pyproject + manifest + uv.lock, `docs:` only = exit 0 without bump, section above 0.1.0, notes file = new section only; owner: "Commit messages" check passed on the PR; merged; Release run green without a bump, commit or release (no feat / fix / perf); measurement 5: `fix:` merge → bot commit `bump: version 0.1.0 → 0.1.1` (15c2503) with CHANGELOG, manifest, pyproject, uv.lock; tag `v0.1.1` on it; full release https://github.com/kudlatyamroth/ha_terma_blue/releases/tag/v0.1.1 with the new section as notes) commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
       README note; stop for measurement 5 (next merge).
 - [ ] **Step 3b+:** (2026-12-17, scratch clone: tag `v0.1.2`, `feat:` with `Release-As: 1.0.0` → `v1.0.0`, section lists the PR commits) `Release-As` footer in `release.yml`, `major_version_zero` dropped, README note; stop for measurement 7 (merge, no release: only `ci:` / `docs:`).
-- [x] **Step 3c:** (2026-12-17: rules re-read on hacs.xyz and in `hacs/default` `checks.yml`; repo meets them (description, issues, topics, MIT, not archived, release `v0.1.1` after green HACS + hassfest on `main`; being a GitHub fork is not a rule); line and PR text in section 9; waiting for measurement 6) `hacs/default` line + PR text; stop for measurement 6.
+- [x] **Step 3c:** (2026-12-17: rules re-read on hacs.xyz and in `hacs/default` `checks.yml`; repo meets them (description, issues, topics, MIT, not archived, release `v0.1.1` after green HACS + hassfest on `main`; being a GitHub fork is not a rule); line and PR text in section 9; owner opened https://github.com/hacs/default/pull/16649 "Adds new integration [kudlatyamroth/ha_terma_blue]" (one line, editable, label `New default repository`; JSON / JQ / Sorted green, first run of the other checks cancelled when the label was added, second run started); review takes months) `hacs/default` line + PR text; stop for measurement 6.
 - [ ] **Step 4:** Full verification, LESSONS + STATUS + PLAN update.
 
 ## 8. Retro
