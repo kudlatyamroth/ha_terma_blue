@@ -129,7 +129,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - [x] Owner: reload works after `runtime_data` (measurement 1, 2026-12-17)
 - [x] Owner: HACS install of `v0.1.0` works (measurement 4, 2026-12-17, through the Marketplace)
 - [x] (2026-12-17; bad message exits 14) `just cz check` passes on a branch with Conventional Commits and fails on a bad message
-- [ ] CI: the commit check runs on a PR; after the next merge with `fix:` / `feat:` the release
+- [ ] CI: the commit check runs on a PR (passed on the `feature/release-automation` PR, 2026-12-17); after the next merge with `fix:` / `feat:` the release
       workflow bumps `pyproject.toml` + `manifest.json`, adds the CHANGELOG section, tags and
       creates the GitHub release (measurement 5)
 - [ ] Owner: the `hacs/default` PR is open (measurement 6)
@@ -141,7 +141,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
       release.
 - [x] **Step 3:** (2026-12-17: CHANGELOG 0.1.0 completed with SPEC-002 / SPEC-009 / runtime_data and dated; PR #1 merged; release https://github.com/kudlatyamroth/ha_terma_blue/releases/tag/v0.1.0 (tag `v0.1.0` = `d336333`, full release, not pre-release); owner installed it through the Marketplace (HA UI: "Niestandardowe repozytoria" = custom repositories) without problems) Release notes text + owner instructions (measurements 2–4); set the CHANGELOG
       date when the owner creates the release.
-- [x] **Step 3b:** (2026-12-17: `commitizen` 4.20 in its own `release` dependency group (default group, CI installs only it), `[tool.commitizen]` with the `uv` version provider, `just cz`, `release.yml` and `commits.yml` on `setup-uv` + `uv run --locked --only-group release` (no pip / pipx, owner 2026-12-17), README "Releases"; CHANGELOG heading `## v0.1.0 (2026-12-17)` because incremental mode does not parse `## [0.1.0] - …`; local bump in a scratch clone: 0.1.0 → 0.1.1 in pyproject + manifest + uv.lock, `docs:` only = exit 0 without bump, section above 0.1.0, notes file = new section only; waiting for measurement 5) commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
+- [x] **Step 3b:** (2026-12-17: `commitizen` 4.20 in its own `release` dependency group (default group, CI installs only it), `[tool.commitizen]` with the `uv` version provider, `just cz`, `release.yml` and `commits.yml` on `setup-uv` + `uv run --locked --only-group release` (no pip / pipx, owner 2026-12-17), README "Releases"; CHANGELOG heading `## v0.1.0 (2026-12-17)` because incremental mode does not parse `## [0.1.0] - …`; local bump in a scratch clone: 0.1.0 → 0.1.1 in pyproject + manifest + uv.lock, `docs:` only = exit 0 without bump, section above 0.1.0, notes file = new section only; owner: "Commit messages" check passed on the PR; waiting for measurement 5) commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
       README note; stop for measurement 5 (next merge).
 - [ ] **Step 3c:** `hacs/default` line + PR text; stop for measurement 6.
 - [ ] **Step 4:** Full verification, LESSONS + STATUS + PLAN update.
