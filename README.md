@@ -197,6 +197,15 @@ just deploy     # copy to Home Assistant over SSH and restart
 
 Work is spec-driven: see `AGENTS.md`, `PLAN.md` and `docs/specs/`.
 
+### Releases
+
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/) (`just cz check`
+checks the branch, CI checks every pull request). Merging into `main` releases by itself: `fix:` /
+`perf:` → patch, `feat:` → minor (`docs:`, `chore:`, `ci:`, `refactor:`, `test:` alone → no release).
+The workflow bumps `pyproject.toml` and `manifest.json`, adds the CHANGELOG section, tags `vX.Y.Z`
+and creates the GitHub release. Use a merge commit or rebase; with squash only the pull request
+title counts, so it must be a Conventional Commit too.
+
 ## Credits
 
 A fork of [johnfromul/terma_moa_blue](https://github.com/johnfromul/terma_moa_blue) by

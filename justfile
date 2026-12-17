@@ -50,3 +50,13 @@ deploy RESTART="restart":
     else
         echo "Skipped restart."
     fi
+
+# Commitizen (`just cz check` = Conventional Commits on this branch since origin/main; other args go to cz).
+cz *ARGS="check":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ "{{ARGS}}" == "check" ]]; then
+        uv run --quiet cz check --rev-range origin/main..HEAD
+    else
+        uv run --quiet cz {{ARGS}}
+    fi

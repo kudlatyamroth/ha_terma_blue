@@ -1,0 +1,36 @@
+name: Release
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  release:
+    # The bump commit is pushed with GITHUB_TOKEN, which starts no workflow; the check is a second guard.
+    if: "!startsWith(github.event.head_commit.message, 'bump:')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Bump version, update CHANGELOG, tag
+        id: cz
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          cz() { uv run --quiet --locked --only-group release cz "$@"; }
+          before=$(cz version --project)
+          # 21 = no feat / fix / perf since the last tag: no bump, no release.
+          cz --no-raise 21 bump --yes --changelog-to-stdout --git-output-to-stderr > release-notes.md
+          after=$(cz version --project)
+          if [[ "$after" != "$before" ]]; then
+            git push origin HEAD:main "v$after"
+            echo "version=$after" >> "$GITHUB_OUTPUT"
+          fi
+      - name: GitHub release
+        if: steps.cz.outputs.version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.cz.outputs.version }}
+        run: gh release create "v$VERSION" --title "v$VERSION" --notes-file release-notes.md

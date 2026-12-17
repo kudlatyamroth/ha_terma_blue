@@ -1,0 +1,12 @@
+name: Commit messages
+on: pull_request
+jobs:
+  cz-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Conventional Commits
+        run: uv run --quiet --locked --only-group release cz check --rev-range "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"

@@ -27,9 +27,14 @@ dev = [
     "ruff>=0.14",
     "ty>=0.0.1a20",
 ]
+release = [
+    "commitizen>=4.20",
+]
 
 [tool.uv]
 package = false
+# release = commitizen only, so CI can run `uv run --only-group release cz` without Home Assistant.
+default-groups = ["dev", "release"]
 
 [tool.ruff]
 target-version = "py314"
@@ -41,3 +46,12 @@ python-version = "3.14"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "uv"
+tag_format = "v$version"
+version_files = ["custom_components/terma_blue/manifest.json:\"version\""]
+update_changelog_on_bump = true
+changelog_incremental = true
+major_version_zero = true

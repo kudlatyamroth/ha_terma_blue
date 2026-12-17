@@ -191,3 +191,8 @@ _(empty)_
 - **ENUM sensors reject values outside `options` (2026-12-17, SPEC-009)**
   - *Symptom:* risk: an unknown mode byte (`unknown_15`) would make the `operating_mode` ENUM sensor raise.
   - *Rule / Fix:* `TermaBlueSensor._update_attrs()` appends an unknown value to `_attr_options`, so raw bytes stay visible for captures.
+
+- **Commitizen incremental changelog ignores Keep-a-Changelog headings (2026-12-17, SPEC-004)**
+  - *Symptom:* a dry-run `cz bump --changelog` rebuilt the whole 0.1.0 section from git history above the hand-written one.
+  - *Root Cause:* the incremental parser does not read `## [0.1.0] - 2026-12-17` as a version, so it finds no latest release.
+  - *Rule / Fix:* release headings use the commitizen form `## v0.1.0 (2026-12-17)`; test bumps in a scratch clone (`git clone . <scratch>`), never in the repo.
