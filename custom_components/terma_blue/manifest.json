@@ -22,5 +22,5 @@
   "issue_tracker": "https://github.com/kudlatyamroth/ha_terma_blue/issues",
   "loggers": ["custom_components.terma_blue"],
   "requirements": ["bleak>=0.21.0", "bleak-retry-connector>=3.1.0"],
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

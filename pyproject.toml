@@ -1,6 +1,6 @@
 [project]
 name = "terma-blue"
-version = "0.1.0"
+version = "0.1.1"
 description = "Home Assistant custom integration for Terma Blue heating elements (BLE), tested with the KTX 4 Blue"
 readme = "README.md"
 license = "MIT"
