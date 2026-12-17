@@ -149,7 +149,7 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - [x] **Step 3b:** (2026-12-17: `commitizen` 4.20 in its own `release` dependency group (default group, CI installs only it), `[tool.commitizen]` with the `uv` version provider, `just cz`, `release.yml` and `commits.yml` on `setup-uv` + `uv run --locked --only-group release` (no pip / pipx, owner 2026-12-17), README "Releases"; CHANGELOG heading `## v0.1.0 (2026-12-17)` because incremental mode does not parse `## [0.1.0] - …`; local bump in a scratch clone: 0.1.0 → 0.1.1 in pyproject + manifest + uv.lock, `docs:` only = exit 0 without bump, section above 0.1.0, notes file = new section only; owner: "Commit messages" check passed on the PR; merged; Release run green without a bump, commit or release (no feat / fix / perf); measurement 5: `fix:` merge → bot commit `bump: version 0.1.0 → 0.1.1` (15c2503) with CHANGELOG, manifest, pyproject, uv.lock; tag `v0.1.1` on it; full release https://github.com/kudlatyamroth/ha_terma_blue/releases/tag/v0.1.1 with the new section as notes) commitizen: config, dev dependency, `just cz`, `release.yml`, `commits.yml`,
       README note; stop for measurement 5 (next merge).
 - [ ] **Step 3b+:** (2026-12-17, scratch clone: tag `v0.1.2`, `feat:` with `Release-As: 1.0.0` → `v1.0.0`, section lists the PR commits) `Release-As` footer in `release.yml`, `major_version_zero` dropped, README note; stop for measurement 7 (merge, no release: only `ci:` / `docs:`).
-- [ ] **Step 3c:** `hacs/default` line + PR text; stop for measurement 6.
+- [x] **Step 3c:** (2026-12-17: rules re-read on hacs.xyz and in `hacs/default` `checks.yml`; repo meets them (description, issues, topics, MIT, not archived, release `v0.1.1` after green HACS + hassfest on `main`; being a GitHub fork is not a rule); line and PR text in section 9; waiting for measurement 6) `hacs/default` line + PR text; stop for measurement 6.
 - [ ] **Step 4:** Full verification, LESSONS + STATUS + PLAN update.
 
 ## 8. Retro
@@ -157,3 +157,45 @@ also pass on `main`); full GitHub release ⏳ `v0.1.0`; manifest fields, domain 
 - **Obstacles:**
 - **Root cause & solution:**
 - **Entries added to `docs/LESSONS.md`:**
+
+## 9. `hacs/default` PR (step 3c)
+
+Fork `hacs/default` from a personal account (the PR must be editable: keep "Allow edits by
+maintainers" ticked), new branch from `master`, e.g. `add-terma-blue`. In the file `integration`
+(JSON list, sorted case-insensitively) add one line between these two:
+
+```
+  "kuchel77/diskspace",
+  "kudlatyamroth/ha_terma_blue",
+  "kugaevsky/glowrium-ha",
+```
+
+PR title: `Add kudlatyamroth/ha_terma_blue`. Do not request reviews. Body (the repo template, filled):
+
+```markdown
+## Checklist
+
+- [x] I've read the [publishing documentation](https://hacs.xyz/docs/publish/start).
+- [x] I've added the [HACS action](https://hacs.xyz/docs/publish/action) to my repository.
+- [x] (For integrations only) I've added the [hassfest action](https://developers.home-assistant.io/blog/2020/04/16/hassfest/) to my repository.
+- [x] The actions are passing without any disabled checks in my repository.
+- [x] I've added a link to the action run on my repository below in the links section.
+- [x] I've created a new release of the repository after the validation actions were run successfully.
+
+## Links
+
+Link to current release: <https://github.com/kudlatyamroth/ha_terma_blue/releases/tag/v0.1.1>
+Link to successful HACS action (without the `ignore` key): <https://github.com/kudlatyamroth/ha_terma_blue/actions/runs/50146826813>
+Link to successful hassfest action (if integration): <https://github.com/kudlatyamroth/ha_terma_blue/actions/runs/50146826622>
+
+## Notes
+
+Terma Blue (`terma_blue`) controls Terma Blue electric heating elements over Bluetooth LE.
+It started as a fork of `johnfromul/terma_moa_blue` (already in the default list) and is now
+maintained separately: its own domain, so both can be installed side by side; decoding fixed
+for the Terma KTX 4 Blue from captures; writes with read-back (modes, setpoints, timer), the
+weekly schedule, heating time / energy, diagnostics, and English + Polish translations.
+```
+
+If a newer release exists when the PR is opened, use its link and the HACS / hassfest runs of the
+commit before it (Actions → workflow → branch `main`).
